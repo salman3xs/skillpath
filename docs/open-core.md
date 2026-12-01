@@ -59,13 +59,13 @@ export const plugins: Plugins = {
 };
 ```
 
-The package must list `@skillpath/core`, `@skillpath/plugins` and `@auth/core` as dependencies. The root `package.json` needs `typescript` and `@types/node`.
+The package must list `@skillpath/core`, `@skillpath/plugins` and `@auth/core` as dependencies. The root `package.json` needs `typescript`, `@types/node` and `vitest`.
 
-The web app reads `.env` from the private repository's root. The worker and migrations read `core/.env` or ordinary environment variables.
+The web app reads `.env` from the private repository's root. The worker reads `core/.env` or ordinary environment variables, so the root `dev` script loads the root file for it: `node --env-file-if-exists=.env ./node_modules/turbo/bin/turbo run dev`.
 
 ### Checked so far
 
-With this layout, the web app installs, type-checks and builds, and its sign-in page shows the added Google button. The worker, the mobile app and a real Google sign-in have not been tried in this layout.
+With this layout the project installs, type-checks, passes its tests and builds the web app and Android bundle, and the sign-in page shows the added Google button. Running the worker and a real Google sign-in have not been tried in this layout.
 
 ## Planned, not built
 
