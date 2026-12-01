@@ -36,6 +36,22 @@ export const skillList = z.object({
   skills: z.array(z.object({ skillId: z.uuid(), level })).max(60),
 });
 
+export const targetBody = z.object({ roleId: z.uuid() });
+
+export const pathList = z.object({
+  skills: z
+    .array(z.object({ skillId: z.uuid(), status: z.enum(["queued", "known", "removed"]) }))
+    .max(40),
+});
+
+export const decisionsBody = z.object({ accept: z.array(z.uuid()).max(60) });
+
+export const jdBody = z.object({
+  targetId: z.uuid(),
+  title: z.string().trim().max(120).default(""),
+  text: z.string().min(1).max(20_000),
+});
+
 export type Level = z.infer<typeof level>;
 export type User = z.infer<typeof user>;
 export type SignedIn = z.infer<typeof signedIn>;

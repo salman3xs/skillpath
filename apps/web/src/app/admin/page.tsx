@@ -2,6 +2,7 @@ import { listJobSources, listResearchRuns, listTaxonomy, saveJobSource } from "@
 import { getDb } from "@skillpath/db";
 import { plugins } from "@skillpath/distribution";
 import { AdminError, hideEntry, type Kind, mergeEntries } from "@skillpath/research";
+import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { isAdmin } from "@/lib/api";
 import { requireUser } from "@/lib/session";
@@ -24,6 +25,7 @@ async function tidy(form: FormData) {
     if (!(error instanceof AdminError)) throw error;
     redirect(`/admin?error=${encodeURIComponent(error.message)}`);
   }
+  revalidatePath("/admin");
   redirect("/admin");
 }
 
@@ -40,6 +42,7 @@ async function toggleSource(form: FormData) {
       active: form.get("active") === "true",
     },
   );
+  revalidatePath("/admin");
   redirect("/admin");
 }
 

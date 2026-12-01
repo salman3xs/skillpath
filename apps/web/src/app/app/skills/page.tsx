@@ -11,6 +11,7 @@ import {
 } from "@skillpath/core";
 import { getDb } from "@skillpath/db";
 import { LEVELS, type Level } from "@skillpath/research";
+import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/lib/client";
@@ -58,6 +59,7 @@ async function save(form: FormData) {
     if (!(error instanceof UserError)) throw error;
     next = page({ error: error.message });
   }
+  revalidatePath("/app", "layout");
   redirect(next);
 }
 

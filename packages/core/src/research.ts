@@ -1,7 +1,8 @@
-import { type Database, roleSkills } from "@skillpath/db";
+import { type Database, researchRuns, roleSkills } from "@skillpath/db";
 import type { UsageGate } from "@skillpath/plugins";
 import { requestResearch, type ResearchRequest, type ResearchTarget } from "@skillpath/research";
 import { asc, eq } from "drizzle-orm";
+import { requireId, UserError } from "./errors";
 import type { JobQueue } from "./jobs";
 
 export interface StartDeps {
@@ -40,4 +41,19 @@ export async function prepareFirstSkills(
   for (const { skillId } of first) {
     await startResearch(deps, { kind: "skill", id: skillId }, country);
   }
+}
+
+/** The progress of one research, for a waiting screen. Research is shared by all users. */
+export async function getResearch(db: Database, runId: string) {
+  const [run] = await db
+    .select({
+      id: researchRuns.id,
+      status: researchRuns.status,
+      stage: researchRuns.stage,
+      query: researchRuns.query,
+    })
+    .from(researchRuns)
+    .where(eq(researchRuns.id, requireId(runId)));
+  if (!run) throw new UserError("not_found", "That research does not exist.");
+  return run;
 }

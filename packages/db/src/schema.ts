@@ -393,6 +393,10 @@ export const userTargets = pgTable(
     isActive: boolean("is_active").notNull().default(true),
     confirmedAt: timestamptz("confirmed_at"),
     nextCheckAt: timestamptz("next_check_at"),
+    /** The role research the path is based on; later checks are compared with it. */
+    researchRunId: uuid("research_run_id").references(() => researchRuns.id, {
+      onDelete: "set null",
+    }),
     createdAt: createdAt(),
   },
   (t) => [unique().on(t.userId, t.roleId), index().on(t.nextCheckAt)],
@@ -543,6 +547,11 @@ export const userSubtopicProgress = pgTable(
     reviewStage: integer("review_stage").notNull().default(0),
     lastSeenAt: timestamptz("last_seen_at"),
     nextReviewAt: timestamptz("next_review_at"),
+    /** Set when the subtopic's own session is completed. Reviews count from here. */
+    learnedAt: timestamptz("learned_at"),
+    quizRounds: integer("quiz_rounds").notNull().default(0),
+    /** A failed quiz showed that a topic below the user's level is not known after all. */
+    needsLearning: boolean("needs_learning").notNull().default(false),
   },
   (t) => [
     primaryKey({ columns: [t.userId, t.subtopicId] }),

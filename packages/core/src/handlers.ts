@@ -1,10 +1,11 @@
 /** What the worker does for each kind of job. */
-import { type Database, researchRuns } from "@skillpath/db";
+import { type Database, researchRuns, userPathSkills, userTargets } from "@skillpath/db";
 import { collectAll, dropStalePostings } from "@skillpath/jobs-data";
 import type { CollectorHttp, EmbeddingProvider, JdSource, LlmProvider, UsageGate } from "@skillpath/plugins";
 import { executeResearch, resolveTerms } from "@skillpath/research";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import type { JobName, JobQueue, Jobs } from "./jobs";
+import { rebuildQueue } from "./queue-state";
 import { prepareFirstSkills } from "./research";
 import { discardAbandonedResumes } from "./resume";
 import { parseResume } from "./resume-parse";
@@ -35,6 +36,21 @@ export function createJobHandlers(deps: HandlerDeps): JobHandlers {
       const [run] = await deps.db.select().from(researchRuns).where(eq(researchRuns.id, runId));
       if (outcome === "done" && run?.roleId) {
         await prepareFirstSkills(deps, run.roleId, run.country);
+      }
+      if (run?.skillId) {
+        // New or failed topics change the plan of everyone waiting for this skill.
+        const waiting = await deps.db
+          .selectDistinct({ userId: userTargets.userId })
+          .from(userPathSkills)
+          .innerJoin(userTargets, eq(userTargets.id, userPathSkills.targetId))
+          .where(
+            and(
+              eq(userPathSkills.skillId, run.skillId),
+              eq(userTargets.isActive, true),
+              isNotNull(userTargets.confirmedAt),
+            ),
+          );
+        for (const { userId } of waiting) await rebuildQueue(deps, userId);
       }
       return { outcome };
     },

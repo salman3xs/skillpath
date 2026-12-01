@@ -1,0 +1,362 @@
+// The whole skill path against a real database, with research results written directly.
+import {
+  pathItems,
+  researchRuns,
+  resumes,
+  roles,
+  roleSkills,
+  roleSkillSnapshots,
+  skills,
+  subtopics,
+  userPathSkills,
+  users,
+  userSkills,
+  userSubtopicProgress,
+  userTargets,
+} from "@skillpath/db";
+import { createTestDb } from "@skillpath/db/testing";
+import { and, eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { compareMarket, decideCheck, getCheck, startCheck } from "./check";
+import type { JobQueue } from "./jobs";
+import { addPastedJd } from "./pasted";
+import {
+  confirmTarget,
+  createTarget,
+  editPath,
+  getTargetView,
+  removeTarget,
+  suggestRoles,
+} from "./path";
+import { completeItem, getToday, recordQuizRound } from "./progress";
+
+let database: Awaited<ReturnType<typeof createTestDb>>;
+let clock = new Date("2026-01-05T06:00:00Z");
+const sent: { name: string; data: unknown }[] = [];
+const queue: JobQueue = {
+  send: async (name, data) => (sent.push({ name, data }), "job"),
+  find: async () => null,
+};
+const deps = () => ({
+  db: database.db,
+  usage: { canRun: async () => true },
+  queue,
+  now: () => clock,
+});
+const day = (days: number) => (clock = new Date(clock.getTime() + days * 86_400_000));
+
+let userId: string;
+let roleId: string;
+const skillIds: Record<string, string> = {};
+
+/** Finishes the waiting role research with these weights, as the worker would. */
+async function researched(weights: Record<string, number>) {
+  const { db } = database;
+  const [run] = await db
+    .update(researchRuns)
+    .set({ status: "done", jdsRelevant: 20 })
+    .where(and(eq(researchRuns.roleId, roleId), eq(researchRuns.status, "queued")))
+    .returning();
+  await db.delete(roleSkills).where(eq(roleSkills.roleId, roleId));
+  const rows = Object.entries(weights).map(([name, weight], position) => ({
+    roleId,
+    skillId: skillIds[name]!,
+    weight,
+    position,
+    jdCount: Math.round(weight * 20),
+    requiredLevel: "intermediate" as const,
+    evidence: "jd" as const,
+    reason: `About ${name}`,
+  }));
+  await db.insert(roleSkills).values(rows);
+  await db.insert(roleSkillSnapshots).values(
+    rows.map((r) => ({
+      researchRunId: run!.id,
+      roleId,
+      skillId: r.skillId,
+      weight: r.weight,
+      requiredLevel: r.requiredLevel,
+    })),
+  );
+  await db.update(roles).set({ status: "active", lastResearchedAt: clock });
+  return run!.id;
+}
+
+beforeAll(async () => {
+  database = await createTestDb();
+  const { db } = database;
+  const [user] = await db.insert(users).values({ email: "p@example.com" }).returning();
+  userId = user!.id;
+  const [role] = await db
+    .insert(roles)
+    .values({ slug: "accountant", name: "Accountant" })
+    .returning();
+  roleId = role!.id;
+
+  for (const name of ["Excel", "Tally", "GST", "Audit", "Analytics"]) {
+    const [skill] = await db
+      .insert(skills)
+      .values({ slug: name.toLowerCase(), name, status: "active", lastResearchedAt: clock })
+      .returning();
+    skillIds[name] = skill!.id;
+    await db.insert(subtopics).values(
+      (["beginner", "intermediate"] as const).map((level, i) => ({
+        skillId: skill!.id,
+        slug: `${name}-${i}`.toLowerCase(),
+        name: `${name} ${i + 1}`,
+        description: "d",
+        level,
+        orderIndex: i,
+        evidence: "jd" as const,
+      })),
+    );
+  }
+  // The user already knows Excel well and has some GST.
+  await db.insert(userSkills).values([
+    { userId, skillId: skillIds.Excel!, level: "advanced", source: "resume" },
+    { userId, skillId: skillIds.GST!, level: "beginner", source: "resume" },
+  ]);
+});
+afterAll(() => database.close());
+
+let targetId: string;
+const statuses = async () =>
+  (await getTargetView(database.db, userId, targetId)).skills.map((s) => `${s.name}:${s.status}`);
+const today = () => getToday(deps(), userId);
+const topics = (items: { topic: string }[]) => items.map((i) => i.topic);
+
+describe("choosing a role", () => {
+  test("needs a confirmed resume", async () => {
+    await expect(createTarget(deps(), userId, roleId)).rejects.toThrow("confirm your skills");
+    await database.db.insert(resumes).values({
+      userId,
+      status: "parsed",
+      confirmedAt: clock,
+      parsedJson: { suggestedRoles: ["Finance Manager"] },
+    });
+  });
+
+  test("starts research, then recommends a path with known skills marked", async () => {
+    const created = await createTarget(deps(), userId, roleId);
+    targetId = created.id;
+    expect(created.research).toBe("pending");
+    expect(sent.at(-1)!.name).toBe("research");
+    expect((await getTargetView(database.db, userId, targetId)).state).toBe("researching");
+
+    await researched({ Excel: 0.9, Tally: 0.7, GST: 0.5, Audit: 0.3 });
+
+    const view = await getTargetView(database.db, userId, targetId);
+    expect(view.state).toBe("ready");
+    expect(view.skills[0]).toMatchObject({ name: "Excel", status: "known", share: 0.9 });
+    expect(await statuses()).toEqual([
+      "Excel:known",
+      "Tally:queued",
+      "GST:queued",
+      "Audit:queued",
+    ]);
+    // Nothing is planned until the user confirms.
+    expect(await database.db.select().from(pathItems)).toHaveLength(0);
+  });
+});
+
+describe("editing and learning", () => {
+  test("the queue follows the user's own order", async () => {
+    await editPath(deps(), userId, targetId, {
+      type: "move",
+      skillId: skillIds.GST!,
+      by: -1,
+    });
+    await editPath(deps(), userId, targetId, {
+      type: "status",
+      skillId: skillIds.Audit!,
+      status: "removed",
+    });
+    await editPath(deps(), userId, targetId, { type: "add", skillId: skillIds.Analytics! });
+    expect(await statuses()).toEqual([
+      "Excel:known",
+      "GST:queued",
+      "Tally:queued",
+      "Analytics:queued",
+      "Audit:removed",
+    ]);
+    await confirmTarget(deps(), userId, targetId);
+
+    const now = await today();
+    expect(topics(now.due)).toEqual(["GST 1"]);
+    expect(topics(now.upcoming)).toEqual(["GST 2", "Tally 1", "Tally 2", "Analytics 1"]);
+  });
+
+  test("allows one new topic a day and keeps item ids across reloads", async () => {
+    const first = await today();
+    expect((await today()).due[0]!.id).toBe(first.due[0]!.id);
+    await expect(completeItem(deps(), userId, first.upcoming[0]!.id)).rejects.toThrow("later day");
+
+    await completeItem(deps(), userId, first.due[0]!.id);
+
+    const after = await today();
+    expect(after.learnedToday).toBe(true);
+    expect(after.due).toEqual([]);
+    expect(after.upcoming[0]!.topic).toBe("GST 2");
+    await expect(completeItem(deps(), userId, first.due[0]!.id)).rejects.toThrow("no longer");
+    expect(await statuses()).toContain("GST:learning");
+  });
+
+  test("brings back reviews after 1, 7, 21 and 60 days", async () => {
+    const learned = new Date(clock);
+    const dates: number[] = [];
+    for (let stage = 0; stage < 4; stage++) {
+      const [progress] = await database.db.select().from(userSubtopicProgress);
+      dates.push(
+        Math.round((progress!.nextReviewAt!.getTime() - learned.getTime()) / 86_400_000),
+      );
+      clock = new Date(progress!.nextReviewAt!);
+      const review = (await today()).due.find((i) => i.kind === "review")!;
+      expect(review.topic).toBe("GST 1");
+      await completeItem(deps(), userId, review.id);
+    }
+    expect(dates).toEqual([1, 7, 21, 60]);
+    const [done] = await database.db.select().from(userSubtopicProgress);
+    expect(done!.nextReviewAt).toBeNull();
+    clock = new Date(learned);
+  });
+
+  test("a failed quiz puts an assumed-known topic back", async () => {
+    // The user holds Tally at intermediate, so its beginner topic is skipped.
+    await database.db
+      .insert(userSkills)
+      .values({ userId, skillId: skillIds.Tally!, level: "intermediate", source: "self" });
+    day(1);
+    const before = await today();
+    expect(topics([...before.due, ...before.upcoming])).not.toContain("Tally 1");
+
+    const [tally1] = await database.db.select().from(subtopics).where(eq(subtopics.name, "Tally 1"));
+    await recordQuizRound(deps(), userId, tally1!.id, [false, false, true]);
+
+    const after = await today();
+    const planned = [...after.due, ...after.upcoming].filter((i) => i.kind === "new");
+    expect(topics(planned).slice(0, 3)).toEqual(["GST 2", "Tally 1", "Tally 2"]);
+  });
+
+  test("a weak topic is reviewed the next day", async () => {
+    const [gst1] = await database.db.select().from(subtopics).where(eq(subtopics.name, "GST 1"));
+    await recordQuizRound(deps(), userId, gst1!.id, [false]);
+    await recordQuizRound(deps(), userId, gst1!.id, [true]);
+    const [progress] = await database.db
+      .select()
+      .from(userSubtopicProgress)
+      .where(eq(userSubtopicProgress.subtopicId, gst1!.id));
+    expect(progress).toMatchObject({ mastery: 0.15, quizRounds: 2 });
+    expect(progress!.nextReviewAt!.getTime()).toBe(clock.getTime() + 86_400_000);
+  });
+});
+
+describe("the quarterly check", () => {
+  test("compares weights by the rules", () => {
+    expect(
+      compareMarket(
+        [
+          { skillId: "up", weight: 0.2 },
+          { skillId: "slightly", weight: 0.2 },
+          { skillId: "gone", weight: 0.5 },
+          { skillId: "left-out", weight: 0.4 },
+        ],
+        [
+          { skillId: "up", weight: 0.35 },
+          { skillId: "slightly", weight: 0.3 },
+          { skillId: "left-out", weight: 0.9 },
+          { skillId: "fresh", weight: 0.6 },
+        ],
+        [
+          { skillId: "up", status: "queued" },
+          { skillId: "slightly", status: "queued" },
+          { skillId: "gone", status: "learning" },
+          { skillId: "left-out", status: "removed" },
+        ],
+      ),
+    ).toEqual([
+      { type: "new", skillId: "fresh", weight: 0.6 },
+      { type: "rising", skillId: "up", weight: 0.35, from: 0.2 },
+      { type: "dropped", skillId: "gone", from: 0.5 },
+    ]);
+  });
+
+  test("is offered after 90 days and applies only what is accepted", async () => {
+    day(95);
+    expect((await today()).targets[0]!.checkDue).toBe(true);
+
+    // The market has moved: GST has gone, Audit is rising and Analytics is newly asked for.
+    await database.db.delete(userPathSkills).where(
+      and(
+        eq(userPathSkills.targetId, targetId),
+        eq(userPathSkills.skillId, skillIds.Analytics!),
+      ),
+    );
+    const check = await startCheck(deps(), userId, targetId);
+    expect((await getCheck(deps(), userId, check.id)).state).toBe("researching");
+    await researched({ Excel: 0.9, Tally: 0.9, Analytics: 0.8, Audit: 0.6 });
+
+    const view = await getCheck(deps(), userId, check.id);
+    expect(view.changes.map((c) => `${c.type}:${c.name}`).sort()).toEqual([
+      "dropped:GST",
+      "new:Analytics",
+      "rising:Tally",
+    ]);
+    const before = await statuses();
+
+    // Looking changes nothing.
+    expect(await statuses()).toEqual(before);
+
+    await decideCheck(deps(), userId, check.id, [skillIds.Analytics!]);
+
+    const after = await statuses();
+    expect(after).toContain("Analytics:queued");
+    expect(after).toContain("GST:learning"); // dropping it was ignored
+    expect(after.filter((s) => !s.startsWith("Analytics"))).toEqual(before);
+    const [target] = await database.db.select().from(userTargets);
+    expect(target!.nextCheckAt!.getTime()).toBe(clock.getTime() + 90 * 86_400_000);
+    // Progress is kept.
+    expect((await database.db.select().from(userSubtopicProgress)).length).toBeGreaterThan(0);
+    await expect(decideCheck(deps(), userId, check.id, [])).rejects.toThrow("already answered");
+  });
+
+  test("says when nothing changed", async () => {
+    const check = await startCheck(deps(), userId, targetId);
+    await expect(getCheck(deps(), userId, check.id)).resolves.toMatchObject({
+      state: "ready",
+      decided: true,
+      changes: [],
+    });
+  });
+});
+
+describe("other rules", () => {
+  test("keeps one user's path away from another", async () => {
+    const [other] = await database.db
+      .insert(users)
+      .values({ email: "other@example.com" })
+      .returning();
+    await expect(getTargetView(database.db, other!.id, targetId)).rejects.toThrow("not on your");
+    await expect(confirmTarget(deps(), other!.id, targetId)).rejects.toThrow();
+  });
+
+  test("suggests roles the resume points to", async () => {
+    await expect(suggestRoles(database.db, userId)).resolves.toEqual(["Finance Manager"]);
+  });
+
+  test("adds a pasted job description with contacts removed", async () => {
+    const text = `Accountant needed. Send your resume to hr@firm.in or 98765 43210. ${"Close the books. ".repeat(20)}`;
+    await addPastedJd(deps(), userId, targetId, { title: "Accountant", text });
+    const { jdRaw } = await import("@skillpath/db");
+    const [saved] = await database.db.select().from(jdRaw);
+    expect(saved).toMatchObject({ source: "paste", country: "IN", jobSourceId: null });
+    expect(saved!.text).not.toMatch(/hr@firm|43210/);
+    await expect(
+      addPastedJd(deps(), userId, targetId, { title: "x", text: "short" }),
+    ).rejects.toThrow("whole job description");
+  });
+
+  test("removing a role stops planning for it", async () => {
+    await removeTarget(deps(), userId, targetId);
+    expect((await today()).upcoming).toEqual([]);
+  });
+});
