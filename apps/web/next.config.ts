@@ -29,6 +29,7 @@ const nextConfig: NextConfig = {
     "@skillpath/core",
     "@skillpath/db",
     "@skillpath/distribution",
+    "@skillpath/llm",
     "@skillpath/plugins",
   ],
   turbopack: { root: rootDir },

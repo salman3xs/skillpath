@@ -220,6 +220,7 @@ export const roles = pgTable("roles", {
   embedding: embedding("embedding"),
   status: roleStatus("status").notNull().default("researching"),
   mergedInto: uuid("merged_into").references((): AnyPgColumn => roles.id),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
   lastResearchedAt: timestamptz("last_researched_at"),
   createdAt: createdAt(),
 });

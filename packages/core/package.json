@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@skillpath/db": "workspace:*",
+    "@skillpath/llm": "workspace:*",
     "@skillpath/plugins": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "nodemailer": "^8.0.11"

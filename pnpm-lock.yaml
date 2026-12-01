@@ -328,6 +328,9 @@ importers:
       '@skillpath/db':
         specifier: workspace:*
         version: link:../db
+      '@skillpath/llm':
+        specifier: workspace:*
+        version: link:../llm
       '@skillpath/plugins':
         specifier: workspace:*
         version: link:../plugins
@@ -385,11 +388,51 @@ importers:
         specifier: workspace:*
         version: link:../plugins
 
+  packages/llm:
+    dependencies:
+      '@skillpath/plugins':
+        specifier: workspace:*
+        version: link:../plugins
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/plugins:
     dependencies:
       '@auth/core':
         specifier: 0.41.3
         version: 0.41.3(nodemailer@8.0.11)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/research:
+    dependencies:
+      '@skillpath/db':
+        specifier: workspace:*
+        version: link:../db
+      '@skillpath/plugins':
+        specifier: workspace:*
+        version: link:../plugins
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.1)(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.6.1
+        version: 0.6.1
+      '@electric-sql/pglite-pgvector':
+        specifier: ^0.1.1
+        version: 0.1.1(@electric-sql/pglite@0.6.1)
+      '@skillpath/llm':
+        specifier: workspace:*
+        version: link:../llm
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
 
 packages:
 

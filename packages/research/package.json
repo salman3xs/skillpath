@@ -1,0 +1,26 @@
+{
+  "name": "@skillpath/research",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "eval:resolver": "tsx --env-file-if-exists=../../.env scripts/eval-resolver.ts"
+  },
+  "dependencies": {
+    "@skillpath/db": "workspace:*",
+    "@skillpath/plugins": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-pgvector": "^0.1.1",
+    "@skillpath/llm": "workspace:*",
+    "tsx": "^4.23.15"
+  }
+}
