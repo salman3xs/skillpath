@@ -1,0 +1,23 @@
+node_modules/
+.next/
+.turbo/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+dist/
+.expo/
+expo-env.d.ts
+apps/mobile/android/
+apps/mobile/ios/
+
+# secrets and personal data
+.env
+.env.*
+!.env.example
+uploads/
+.data/
+
+# product specs describe the hosted service; they live in the private repository
+SkillPath*Spec*.md

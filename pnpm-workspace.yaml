@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm blocks install scripts unless a package is listed here.
+allowBuilds:
+  esbuild: true
+  sharp: true

@@ -1,0 +1,17 @@
+{
+  "name": "@skillpath/worker",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
+    "start": "tsx --env-file-if-exists=../../.env src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@skillpath/db": "workspace:*",
+    "pg-boss": "^12.40.0",
+    "tsx": "^4.23.15"
+  }
+}

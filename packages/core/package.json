@@ -1,0 +1,24 @@
+{
+  "name": "@skillpath/core",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@skillpath/db": "workspace:*",
+    "@skillpath/plugins": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "nodemailer": "^8.0.11"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-pgvector": "^0.1.1",
+    "@types/nodemailer": "^8.0.2"
+  }
+}
