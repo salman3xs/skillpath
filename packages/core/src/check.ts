@@ -12,7 +12,7 @@ import {
   userSkills,
   userTargets,
 } from "@skillpath/db";
-import { levelRank, type Level, TOP_SKILLS } from "@skillpath/research";
+import { isUnderWay, levelRank, type Level, TOP_SKILLS } from "@skillpath/research";
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { requireId, UserError } from "./errors";
 import { loadTarget, nextCheck, type PathStatus, refreshPlan } from "./path";
@@ -144,7 +144,7 @@ export async function getCheck(deps: StartDeps, userId: string, checkId: string)
     const [run] = check.researchRunId
       ? await db.select().from(researchRuns).where(eq(researchRuns.id, check.researchRunId))
       : [];
-    if (!run || run.status === "failed") {
+    if (!run || (run.status !== "done" && !isUnderWay(run, deps.now?.()))) {
       return { ...base, state: "failed" as const, stage: null, changes: [] };
     }
     if (run.status !== "done") {

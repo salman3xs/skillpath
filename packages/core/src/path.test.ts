@@ -1,4 +1,5 @@
 // The whole skill path against a real database, with research results written directly.
+import { checkView, targetView, today as todayShape } from "@skillpath/api-contract";
 import {
   pathItems,
   researchRuns,
@@ -121,7 +122,7 @@ afterAll(() => database.close());
 
 let targetId: string;
 const statuses = async () =>
-  (await getTargetView(database.db, userId, targetId)).skills.map((s) => `${s.name}:${s.status}`);
+  (await getTargetView(database.db, userId, targetId, clock)).skills.map((s) => `${s.name}:${s.status}`);
 const today = () => getToday(deps(), userId);
 const topics = (items: { topic: string }[]) => items.map((i) => i.topic);
 
@@ -141,11 +142,11 @@ describe("choosing a role", () => {
     targetId = created.id;
     expect(created.research).toBe("pending");
     expect(sent.at(-1)!.name).toBe("research");
-    expect((await getTargetView(database.db, userId, targetId)).state).toBe("researching");
+    expect((await getTargetView(database.db, userId, targetId, clock)).state).toBe("researching");
 
     await researched({ Excel: 0.9, Tally: 0.7, GST: 0.5, Audit: 0.3 });
 
-    const view = await getTargetView(database.db, userId, targetId);
+    const view = await getTargetView(database.db, userId, targetId, clock);
     expect(view.state).toBe("ready");
     expect(view.skills[0]).toMatchObject({ name: "Excel", status: "known", share: 0.9 });
     expect(await statuses()).toEqual([
@@ -330,6 +331,16 @@ describe("the quarterly check", () => {
 });
 
 describe("other rules", () => {
+  test("answers have the shapes the app expects", async () => {
+    const wire = (value: unknown) => JSON.parse(JSON.stringify(value));
+    expect(() => targetView.parse(wire({}))).toThrow();
+    targetView.parse(wire(await getTargetView(database.db, userId, targetId, clock)));
+    todayShape.parse(wire(await today()));
+    const check = await startCheck(deps(), userId, targetId);
+    checkView.parse(wire(await getCheck(deps(), userId, check.id)));
+  });
+
+
   test("keeps one user's path away from another", async () => {
     const [other] = await database.db
       .insert(users)
@@ -337,6 +348,18 @@ describe("other rules", () => {
       .returning();
     await expect(getTargetView(database.db, other!.id, targetId)).rejects.toThrow("not on your");
     await expect(confirmTarget(deps(), other!.id, targetId)).rejects.toThrow();
+  });
+
+  test("offers a retry when research never finishes", async () => {
+    const [stuck] = await database.db
+      .insert(roles)
+      .values({ slug: "auditor", name: "Auditor" })
+      .returning();
+    const { id } = await createTarget(deps(), userId, stuck!.id);
+    const at = (minutes: number) => new Date(clock.getTime() + minutes * 60_000);
+    expect((await getTargetView(database.db, userId, id, at(5))).state).toBe("researching");
+    expect((await getTargetView(database.db, userId, id, at(31))).state).toBe("failed");
+    await removeTarget(deps(), userId, id);
   });
 
   test("suggests roles the resume points to", async () => {

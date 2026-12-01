@@ -12,7 +12,7 @@ import {
   userSubtopicProgress,
   userTargets,
 } from "@skillpath/db";
-import { levelRank } from "@skillpath/research";
+import { isUnderWay, levelRank } from "@skillpath/research";
 import { and, asc, count, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { requireId, UserError } from "./errors";
 import { rebuildQueue, researchAhead } from "./queue-state";
@@ -115,11 +115,11 @@ async function ensureDraft(
   db: Database,
   userId: string,
   target: typeof userTargets.$inferSelect,
+  now: Date,
 ) {
   if (target.confirmedAt) return;
   const { latest, done } = await latestRun(db, target.roleId);
-  const underWay = latest?.status === "queued" || latest?.status === "running";
-  if (!done || underWay || target.researchRunId === done.id) return;
+  if (!done || isUnderWay(latest, now) || target.researchRunId === done.id) return;
 
   const recommended = await db
     .select()
@@ -163,12 +163,17 @@ async function ensureDraft(
 }
 
 /** Everything the path screen shows. */
-export async function getTargetView(db: Database, userId: string, targetId: string) {
+export async function getTargetView(
+  db: Database,
+  userId: string,
+  targetId: string,
+  now = new Date(),
+) {
   const first = await loadTarget(db, userId, targetId);
-  await ensureDraft(db, userId, first.target);
+  await ensureDraft(db, userId, first.target, now);
   const { target, role } = await loadTarget(db, userId, targetId);
   const { latest, done } = await latestRun(db, role.id);
-  const underWay = latest?.status === "queued" || latest?.status === "running";
+  const underWay = isUnderWay(latest, now);
 
   const path = await db
     .select({ row: userPathSkills, name: skills.name, skillStatus: skills.status })
@@ -309,7 +314,7 @@ export async function editPath(
   targetId: string,
   edit: PathEdit,
 ) {
-  const view = await getTargetView(deps.db, userId, targetId);
+  const view = await getTargetView(deps.db, userId, targetId, deps.now?.());
   if (view.state !== "ready") {
     throw new UserError("not_ready", "The recommended skills are not ready yet.");
   }
@@ -345,7 +350,7 @@ export const nextCheck = (from: Date) =>
 export async function confirmTarget(deps: StartDeps, userId: string, targetId: string) {
   const { db } = deps;
   await requireConfirmedResume(db, userId);
-  const view = await getTargetView(db, userId, targetId);
+  const view = await getTargetView(db, userId, targetId, deps.now?.());
   if (view.state !== "ready") {
     throw new UserError("not_ready", "The recommended skills are not ready yet.");
   }

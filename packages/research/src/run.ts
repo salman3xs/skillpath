@@ -13,6 +13,17 @@ export const THIN_RETRY_DAYS = 7;
 const STALLED_MINUTES = 30;
 const DAY = 86_400_000;
 
+/** Whether a run is still expected to finish. A stopped worker can leave one behind. */
+export function isUnderWay(
+  run: { status: string; createdAt: Date } | null | undefined,
+  now = new Date(),
+): boolean {
+  return (
+    (run?.status === "queued" || run?.status === "running") &&
+    now.getTime() - run.createdAt.getTime() < STALLED_MINUTES * 60_000
+  );
+}
+
 export type ResearchTarget = { kind: "role" | "skill"; id: string };
 
 export async function setStage(deps: ResolveDeps, runId: string, stage: string): Promise<void> {

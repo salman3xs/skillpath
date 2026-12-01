@@ -1,5 +1,19 @@
 /** The REST API as seen by its clients. The web routes and the mobile app both use these shapes. */
 import { z } from "zod";
+import {
+  checkView,
+  type Level,
+  lookup,
+  mySkills,
+  type PathStatus,
+  type Resolution,
+  resumeStatus,
+  targetSummary,
+  targetView,
+  today,
+} from "./learning";
+
+export * from "./learning";
 
 export const requestCodeBody = z.object({ email: z.string().trim().max(254).pipe(z.email()) });
 
@@ -25,34 +39,6 @@ export const apiError = z.object({
   }),
 });
 
-export const level = z.enum(["beginner", "intermediate", "advanced"]);
-
-export const resolveBody = z.object({
-  kind: z.enum(["skill", "role"]),
-  text: z.string().trim().min(1).max(120),
-});
-
-export const skillList = z.object({
-  skills: z.array(z.object({ skillId: z.uuid(), level })).max(60),
-});
-
-export const targetBody = z.object({ roleId: z.uuid() });
-
-export const pathList = z.object({
-  skills: z
-    .array(z.object({ skillId: z.uuid(), status: z.enum(["queued", "known", "removed"]) }))
-    .max(40),
-});
-
-export const decisionsBody = z.object({ accept: z.array(z.uuid()).max(60) });
-
-export const jdBody = z.object({
-  targetId: z.uuid(),
-  title: z.string().trim().max(120).default(""),
-  text: z.string().min(1).max(20_000),
-});
-
-export type Level = z.infer<typeof level>;
 export type User = z.infer<typeof user>;
 export type SignedIn = z.infer<typeof signedIn>;
 export type ApiErrorCode = z.infer<typeof apiError>["error"]["code"];
@@ -69,11 +55,12 @@ export class ApiError extends Error {
 
 export function createApiClient(baseUrl: string, fetchFn: typeof fetch = fetch) {
   async function call(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "PUT" | "DELETE",
     path: string,
-    { body, token }: { body?: unknown; token?: string } = {},
+    { body, form, token }: { body?: unknown; form?: FormData; token?: string } = {},
   ): Promise<unknown> {
     const headers: Record<string, string> = {};
+    // For a form, fetch sets the content type with its boundary.
     if (body !== undefined) headers["content-type"] = "application/json";
     if (token) headers.authorization = `Bearer ${token}`;
 
@@ -82,7 +69,7 @@ export function createApiClient(baseUrl: string, fetchFn: typeof fetch = fetch) 
       response = await fetchFn(`${baseUrl.replace(/\/$/, "")}/api/v1${path}`, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
       });
     } catch {
       throw new ApiError("network", "Cannot reach the server. Check your connection.");
@@ -97,7 +84,85 @@ export function createApiClient(baseUrl: string, fetchFn: typeof fetch = fetch) 
     throw new ApiError("server_error", "Something went wrong. Try again.");
   }
 
+  const id = z.object({ id: z.string() });
+  const targets = z.object({ targets: z.array(targetSummary) });
+  const roles = z.object({ roles: z.array(z.string()) });
+  const at = encodeURIComponent;
+
   return {
+    /** The form holds `file`, and `keepText=true` to keep the text read from it. */
+    async uploadResume(token: string, form: FormData) {
+      return id.parse(await call("POST", "/resumes", { form, token }));
+    },
+    async resume(token: string, resumeId: string) {
+      return resumeStatus.parse(await call("GET", `/resumes/${at(resumeId)}`, { token }));
+    },
+    async mySkills(token: string) {
+      return mySkills.parse(await call("GET", "/me/skills", { token }));
+    },
+    async confirmSkills(token: string, skills: { skillId: string; level: Level }[]) {
+      await call("PUT", "/me/skills", { body: { skills }, token });
+    },
+    /** Turns typed text into a skill or role, waiting while the server works it out. */
+    async resolve(
+      token: string,
+      kind: "skill" | "role",
+      text: string,
+      pause = () => new Promise<void>((done) => setTimeout(done, 1000)),
+    ): Promise<Resolution> {
+      let state = lookup.parse(await call("POST", "/resolve", { body: { kind, text }, token }));
+      for (let tries = 0; state.status === "pending" && tries < 30; tries++) {
+        await pause();
+        state = lookup.parse(await call("GET", `/resolve/${at(state.id)}`, { token }));
+      }
+      if (state.status === "done") return state.result;
+      throw new ApiError("server_error", "Looking that up did not finish. Try again.");
+    },
+    async suggestions(token: string) {
+      return roles.parse(await call("GET", "/suggestions", { token })).roles;
+    },
+    async targets(token: string) {
+      return targets.parse(await call("GET", "/targets", { token })).targets;
+    },
+    async createTarget(token: string, roleId: string) {
+      return id.parse(await call("POST", "/targets", { body: { roleId }, token }));
+    },
+    async removeTarget(token: string, targetId: string) {
+      await call("DELETE", `/targets/${at(targetId)}`, { token });
+    },
+    async targetPath(token: string, targetId: string) {
+      return targetView.parse(await call("GET", `/targets/${at(targetId)}/skills`, { token }));
+    },
+    async savePath(
+      token: string,
+      targetId: string,
+      skills: { skillId: string; status: Exclude<PathStatus, "learning" | "done"> }[],
+    ) {
+      return targetView.parse(
+        await call("PUT", `/targets/${at(targetId)}/skills`, { body: { skills }, token }),
+      );
+    },
+    async confirmTarget(token: string, targetId: string) {
+      await call("POST", `/targets/${at(targetId)}/confirm`, { token });
+    },
+    async retryResearch(token: string, targetId: string) {
+      await call("POST", `/targets/${at(targetId)}/research`, { token });
+    },
+    async startCheck(token: string, targetId: string) {
+      return id.parse(await call("POST", `/targets/${at(targetId)}/check`, { token }));
+    },
+    async check(token: string, checkId: string) {
+      return checkView.parse(await call("GET", `/checks/${at(checkId)}`, { token }));
+    },
+    async decideCheck(token: string, checkId: string, accept: string[]) {
+      await call("POST", `/checks/${at(checkId)}/decisions`, { body: { accept }, token });
+    },
+    async today(token: string) {
+      return today.parse(await call("GET", "/path", { token }));
+    },
+    async completeItem(token: string, itemId: string) {
+      await call("POST", `/path/items/${at(itemId)}/complete`, { token });
+    },
     async requestCode(email: string): Promise<void> {
       await call("POST", "/auth/code", { body: { email } });
     },

@@ -36,7 +36,7 @@ export default function SignInScreen() {
 
   if (step === "email") {
     return (
-      <Screen>
+      <Screen centered>
         <Text style={styles.title}>SkillPath</Text>
         <Text style={styles.text}>Five minutes a day towards the role you want.</Text>
         {error && <Text style={styles.error}>{error}</Text>}
@@ -57,7 +57,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen>
+    <Screen centered>
       <Text style={styles.title}>Enter your code</Text>
       <Text style={styles.text}>We sent a 6-digit code to {email.trim()}.</Text>
       {__DEV__ && (

@@ -15,8 +15,11 @@ This repository is the whole open-source product: web app, worker and mobile app
 | --- | --- | --- |
 | `mailer` | SMTP, or the terminal in development | A managed email provider |
 | `authProviders` | None (emailed link only) | Google sign-in on the web |
+| `llm`, `embeddings` | Gemini with the installation's key | Its own keys, another provider or request routing |
+| `jdSources` | Greenhouse, Lever and Ashby public feeds | Added licensed sources |
+| `usage` | A daily research limit from `.env` | Limits per plan |
 
-Each later milestone adds the interfaces it needs (LLM, job sources, content, notifications, usage limits).
+Later milestones add the interfaces they need (content, notifications). Research itself is not yet replaceable.
 
 ## The private repository
 

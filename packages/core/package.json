@@ -28,6 +28,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@electric-sql/pglite-pgvector": "^0.1.1",
+    "@skillpath/api-contract": "workspace:*",
     "@skillpath/llm": "workspace:*",
     "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.0",

@@ -1,17 +1,154 @@
-import { Text } from "react-native";
+import { router } from "expo-router";
+import { ActivityIndicator, Text, View } from "react-native";
+import { api } from "../lib/api";
+import { useAction, useLoad } from "../lib/hooks";
 import { useSession } from "../lib/session";
-import { Button, Screen, styles } from "../lib/ui";
+import { Button, ErrorText, Screen, styles } from "../lib/ui";
 
-export default function HomeScreen() {
-  const { state, signOut } = useSession();
-  if (state.status !== "signed-in") return null;
+async function load(token: string) {
+  const mine = await api.mySkills(token);
+  return { mine, today: mine.confirmed ? await api.today(token) : null };
+}
+
+export default function TodayScreen() {
+  const { signOut } = useSession();
+  const { data, error, reload } = useLoad(
+    load,
+    ({ today }) => Boolean(today?.preparing.length) && !today!.researchLimited,
+  );
+  const action = useAction();
+
+  const footer = (
+    <Button title="Sign out" onPress={() => void signOut()} secondary />
+  );
+
+  if (!data) {
+    return (
+      <Screen>
+        <ErrorText message={error} />
+        {error ? (
+          <Button title="Try again" onPress={() => void reload()} />
+        ) : (
+          <ActivityIndicator size="large" />
+        )}
+        {footer}
+      </Screen>
+    );
+  }
+  const { mine, today } = data;
+
+  // The resume comes first; nothing else opens until its skills are confirmed.
+  if (!today) {
+    const read = mine.resume?.status === "parsed";
+    return (
+      <Screen>
+        <Text style={styles.title}>{read ? "Check your skills" : "Start with your resume"}</Text>
+        <Text style={styles.text}>
+          {read
+            ? "Confirm what we found before choosing a role."
+            : "We read it to find the skills you already have."}
+        </Text>
+        <Button
+          title={read ? "Check my skills" : "Upload resume"}
+          onPress={() => router.push(read ? "/skills" : "/resume")}
+        />
+        {footer}
+      </Screen>
+    );
+  }
+
+  const confirmed = today.targets.filter((t) => t.confirmed);
+  if (confirmed.length === 0) {
+    const draft = today.targets[0];
+    return (
+      <Screen>
+        <Text style={styles.title}>Where do you want to go?</Text>
+        <Button
+          title={draft ? `Review path: ${draft.role}` : "Choose a role"}
+          onPress={() => router.push(draft ? `/target/${draft.id}` : "/roles")}
+        />
+        <Button title="My skills" onPress={() => router.push("/skills")} secondary />
+        {footer}
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
-      <Text style={styles.title}>You are signed in</Text>
-      <Text style={styles.text}>{state.user.email}</Text>
-      <Text style={styles.text}>Resume upload arrives in a later milestone.</Text>
-      <Button title="Sign out" onPress={() => void signOut()} secondary />
+      <ErrorText message={action.error ?? error} />
+      {confirmed
+        .filter((t) => t.checkDue)
+        .map((t) => (
+          <View key={t.id} style={styles.card}>
+            <Text style={styles.text}>Check whether the skills for {t.role} have changed?</Text>
+            <Button
+              title="Check now"
+              secondary
+              disabled={action.busy}
+              onPress={() =>
+                void action.run(async (token) => {
+                  const { id } = await api.startCheck(token, t.id);
+                  router.push(`/check/${id}`);
+                })
+              }
+            />
+          </View>
+        ))}
+
+      {today.due.map((item) => (
+        <View key={item.id} style={styles.card}>
+          <Text style={styles.note}>
+            {item.kind === "review" ? "Review" : "New today"} · {item.skill} · {item.level}
+          </Text>
+          <Text style={styles.heading}>{item.topic}</Text>
+          <Text style={styles.text}>{item.description}</Text>
+          <Button
+            title={item.kind === "review" ? "I have reviewed this" : "I have learned this"}
+            disabled={action.busy}
+            onPress={() =>
+              void action.run(async (token) => {
+                await api.completeItem(token, item.id);
+                await reload();
+              })
+            }
+          />
+        </View>
+      ))}
+
+      {today.preparing.length > 0 && (
+        <Text style={styles.text}>
+          {today.researchLimited
+            ? `Today's research limit is reached. Topics for ${today.preparing.join(", ")} will be prepared tomorrow.`
+            : `Preparing your topics for ${today.preparing.join(", ")}…`}
+        </Text>
+      )}
+      {today.due.length === 0 && today.preparing.length === 0 && (
+        <Text style={styles.success}>
+          {today.learnedToday
+            ? "Done for today. Your next topic comes tomorrow."
+            : "Nothing is waiting today."}
+        </Text>
+      )}
+
+      {today.upcoming.length > 0 && <Text style={styles.strong}>Up next</Text>}
+      {today.upcoming.map((item) => (
+        <Text key={item.id} style={styles.text}>
+          {item.date.slice(8)}/{item.date.slice(5, 7)} · {item.topic}
+        </Text>
+      ))}
+
+      <Text style={styles.strong}>Your paths</Text>
+      {today.progress.map((p) => (
+        <Button
+          key={p.targetId}
+          title={`${p.role} · ${p.learned} of ${p.total} topics`}
+          secondary
+          onPress={() => router.push(`/target/${p.targetId}`)}
+        />
+      ))}
+      <Button title="Add a role" onPress={() => router.push("/roles")} secondary />
+      <Button title="My skills" onPress={() => router.push("/skills")} secondary />
+      {footer}
     </Screen>
   );
 }

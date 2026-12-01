@@ -1,15 +1,15 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ActivityIndicator, Text } from "react-native";
+import { ActivityIndicator } from "react-native";
 import { SessionProvider, useSession } from "../lib/session";
-import { Button, Screen, styles } from "../lib/ui";
+import { Button, ErrorText, Screen } from "../lib/ui";
 
 function Routes() {
   const { state, retry, signOut } = useSession();
 
   if (state.status === "loading") {
     return (
-      <Screen>
+      <Screen centered>
         <ActivityIndicator size="large" />
       </Screen>
     );
@@ -17,8 +17,8 @@ function Routes() {
 
   if (state.status === "offline") {
     return (
-      <Screen>
-        <Text style={styles.error}>{state.message}</Text>
+      <Screen centered>
+        <ErrorText message={state.message} />
         <Button title="Try again" onPress={retry} />
         <Button title="Sign out" onPress={() => void signOut()} secondary />
       </Screen>
@@ -27,12 +27,17 @@ function Routes() {
 
   const signedIn = state.status === "signed-in";
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShadowVisible: false }}>
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="index" />
+        <Stack.Screen name="index" options={{ title: "Today" }} />
+        <Stack.Screen name="resume" options={{ title: "Resume" }} />
+        <Stack.Screen name="skills" options={{ title: "Your skills" }} />
+        <Stack.Screen name="roles" options={{ title: "Target role" }} />
+        <Stack.Screen name="target/[id]" options={{ title: "Skill path" }} />
+        <Stack.Screen name="check/[id]" options={{ title: "Market check" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="sign-in" />
+        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );

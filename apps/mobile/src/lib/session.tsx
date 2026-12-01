@@ -13,6 +13,8 @@ type State =
 
 interface Session {
   state: State;
+  /** The bearer token, while signed in. */
+  token: string | null;
   signIn(result: SignedIn): Promise<void>;
   signOut(): Promise<void>;
   retry(): void;
@@ -40,30 +42,39 @@ async function restore(): Promise<State> {
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: "loading" });
+  const [token, setToken] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const next = await restore();
+    setToken(next.status === "signed-in" ? await SecureStore.getItemAsync(TOKEN_KEY) : null);
+    setState(next);
+  }, []);
 
   useEffect(() => {
-    void restore().then(setState);
-  }, []);
+    void load();
+  }, [load]);
 
   const retry = useCallback(() => {
     setState({ status: "loading" });
-    void restore().then(setState);
-  }, []);
+    void load();
+  }, [load]);
 
   const signIn = useCallback(async ({ token, user }: SignedIn) => {
     await SecureStore.setItemAsync(TOKEN_KEY, token);
+    setToken(token);
     setState({ status: "signed-in", user });
   }, []);
 
   const signOut = useCallback(async () => {
     const token = await SecureStore.getItemAsync(TOKEN_KEY);
     await SecureStore.deleteItemAsync(TOKEN_KEY);
+    setToken(null);
     setState({ status: "signed-out" });
     // Best effort: the device is signed out even if the server cannot be reached.
     if (token) await api.signOut(token).catch(() => {});
   }, []);
 
-  return <SessionContext value={{ state, signIn, signOut, retry }}>{children}</SessionContext>;
+  return <SessionContext value={{ state, token, signIn, signOut, retry }}>{children}</SessionContext>;
 }
 
 export function useSession(): Session {
