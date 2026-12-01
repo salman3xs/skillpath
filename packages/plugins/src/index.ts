@@ -32,6 +32,44 @@ export interface EmbeddingProvider {
   embed(texts: string[]): Promise<number[][]>;
 }
 
+/** A job posting as a source publishes it. */
+export interface RawJd {
+  /** The source's own id for the posting. */
+  externalId: string;
+  title: string;
+  location: string | null;
+  /** ISO 3166 two-letter code, when it can be told. */
+  country: string | null;
+  /** Plain text. */
+  text: string;
+  url: string | null;
+  postedAt: Date | null;
+}
+
+export interface JobSource {
+  companySlug: string;
+  companyName: string;
+}
+
+/** Fetches politely: obeys robots.txt, identifies itself and keeps to the rate limit. */
+export interface CollectorHttp {
+  getJson(url: string, requestsPerSecond: number): Promise<unknown>;
+}
+
+export interface JdSource {
+  id: string;
+  /** Where the source's rules were checked. */
+  termsUrl: string;
+  /** Requests per second, never more than 1. */
+  rateLimit: number;
+  collect(source: JobSource, http: CollectorHttp): AsyncIterable<RawJd>;
+}
+
+/** How much research may still be started today. */
+export interface UsageGate {
+  canRun(kind: "research" | "generation"): Promise<boolean>;
+}
+
 /** The set of implementations an installation runs with. */
 export interface Plugins {
   mailer: Mailer;
@@ -39,4 +77,6 @@ export interface Plugins {
   authProviders: Provider[];
   llm: LlmProvider;
   embeddings: EmbeddingProvider;
+  jdSources: JdSource[];
+  usage: UsageGate;
 }

@@ -12,10 +12,13 @@
   },
   "dependencies": {
     "@skillpath/db": "workspace:*",
+    "@skillpath/jobs-data": "workspace:*",
     "@skillpath/llm": "workspace:*",
     "@skillpath/plugins": "workspace:*",
+    "@skillpath/research": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "nodemailer": "^8.0.11"
+    "nodemailer": "^8.0.11",
+    "pg-boss": "^12.40.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",

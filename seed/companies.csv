@@ -1,0 +1,47 @@
+# Companies whose public job boards listed roles in India on 1 December 2026.
+# Lines are added to the database by `pnpm collect`; remove or pause entries there or here.
+adapter,company_slug,company_name,country
+lever,paytm,Paytm,IN
+greenhouse,zscaler,Zscaler,IN
+greenhouse,okta,Okta,IN
+greenhouse,mongodb,MongoDB,IN
+lever,meesho,Meesho,IN
+greenhouse,databricks,Databricks,IN
+greenhouse,stripe,Stripe,IN
+greenhouse,rubrik,Rubrik,IN
+lever,hevodata,Hevo Data,IN
+greenhouse,inmobi,InMobi,IN
+greenhouse,sigmoid,Sigmoid,IN
+ashby,sarvam,Sarvam,IN
+greenhouse,highradius,HighRadius,IN
+lever,zeta,Zeta,IN
+greenhouse,gitlab,GitLab,IN
+greenhouse,smartsheet,Smartsheet,IN
+greenhouse,toast,Toast,IN
+greenhouse,netskope,Netskope,IN
+greenhouse,razorpaysoftwareprivatelimited,Razorpay,IN
+greenhouse,twilio,Twilio,IN
+lever,acceldata,Acceldata,IN
+lever,mindtickle,Mindtickle,IN
+greenhouse,elastic,Elastic,IN
+ashby,ema,Ema,IN
+lever,cred,CRED,IN
+ashby,openai,OpenAI,IN
+lever,fampay,FamPay,IN
+greenhouse,glance,Glance,IN
+greenhouse,agoda,Agoda,IN
+greenhouse,tripactions,Navan,IN
+greenhouse,sumologic,Sumo Logic,IN
+greenhouse,groww,Groww,IN
+greenhouse,airbnb,Airbnb,IN
+greenhouse,commvault,Commvault,IN
+greenhouse,druva,Druva,IN
+ashby,skyflow,Skyflow,IN
+greenhouse,observeai,Observe.AI,IN
+greenhouse,samsara,Samsara,IN
+ashby,atlan,Atlan,IN
+ashby,composio,Composio,IN
+greenhouse,yugabyte,Yugabyte,IN
+greenhouse,coursera,Coursera,IN
+ashby,notion,Notion,IN
+ashby,zapier,Zapier,IN

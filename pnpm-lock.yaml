@@ -273,6 +273,15 @@ importers:
       '@skillpath/distribution':
         specifier: workspace:*
         version: link:../../packages/distribution
+      '@skillpath/jobs-data':
+        specifier: workspace:*
+        version: link:../../packages/jobs-data
+      '@skillpath/research':
+        specifier: workspace:*
+        version: link:../../packages/research
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.1)(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
       next:
         specifier: ^16.4.6
         version: 16.4.6(@babel/core@7.29.16(supports-color@8.1.1))(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -307,9 +316,18 @@ importers:
 
   apps/worker:
     dependencies:
+      '@skillpath/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@skillpath/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@skillpath/distribution':
+        specifier: workspace:*
+        version: link:../../packages/distribution
+      '@skillpath/jobs-data':
+        specifier: workspace:*
+        version: link:../../packages/jobs-data
       pg-boss:
         specifier: ^12.40.0
         version: 12.40.0(@opentelemetry/api@1.10.0)
@@ -328,18 +346,27 @@ importers:
       '@skillpath/db':
         specifier: workspace:*
         version: link:../db
+      '@skillpath/jobs-data':
+        specifier: workspace:*
+        version: link:../jobs-data
       '@skillpath/llm':
         specifier: workspace:*
         version: link:../llm
       '@skillpath/plugins':
         specifier: workspace:*
         version: link:../plugins
+      '@skillpath/research':
+        specifier: workspace:*
+        version: link:../research
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@electric-sql/pglite@0.6.1)(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
       nodemailer:
         specifier: ^8.0.11
         version: 8.0.11
+      pg-boss:
+        specifier: ^12.40.0
+        version: 12.40.0(@opentelemetry/api@1.10.0)
     devDependencies:
       '@electric-sql/pglite':
         specifier: ^0.6.1
@@ -387,6 +414,25 @@ importers:
       '@skillpath/plugins':
         specifier: workspace:*
         version: link:../plugins
+
+  packages/jobs-data:
+    dependencies:
+      '@skillpath/db':
+        specifier: workspace:*
+        version: link:../db
+      '@skillpath/plugins':
+        specifier: workspace:*
+        version: link:../plugins
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.1)(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
 
   packages/llm:
     dependencies:

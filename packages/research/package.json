@@ -9,7 +9,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "eval:resolver": "tsx --env-file-if-exists=../../.env scripts/eval-resolver.ts"
+    "eval:resolver": "tsx --env-file-if-exists=../../.env scripts/eval-resolver.ts",
+    "report:coverage": "tsx --env-file-if-exists=../../.env scripts/report-coverage.ts"
   },
   "dependencies": {
     "@skillpath/db": "workspace:*",

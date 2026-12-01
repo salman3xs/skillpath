@@ -11,7 +11,16 @@ export const signedIn = z.object({ token: z.string(), user });
 
 export const apiError = z.object({
   error: z.object({
-    code: z.enum(["invalid_request", "invalid_code", "rate_limited", "unauthorized", "server_error"]),
+    code: z.enum([
+      "invalid_request",
+      "invalid_code",
+      "unauthorized",
+      "forbidden",
+      "not_found",
+      "not_ready",
+      "rate_limited",
+      "server_error",
+    ]),
     message: z.string(),
   }),
 });

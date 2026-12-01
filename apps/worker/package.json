@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@skillpath/core": "workspace:*",
     "@skillpath/db": "workspace:*",
+    "@skillpath/distribution": "workspace:*",
+    "@skillpath/jobs-data": "workspace:*",
     "pg-boss": "^12.40.0",
     "tsx": "^4.23.15"
   }

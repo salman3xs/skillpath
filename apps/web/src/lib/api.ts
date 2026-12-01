@@ -1,6 +1,8 @@
 import type { ApiErrorCode } from "@skillpath/api-contract";
-import { findUserByApiToken } from "@skillpath/core";
-import { getDb } from "@skillpath/db";
+import { findUserByApiToken, UserError } from "@skillpath/core";
+import { getDb, users } from "@skillpath/db";
+import { AdminError } from "@skillpath/research";
+import { eq } from "drizzle-orm";
 import type { z } from "zod";
 import { auth } from "./auth";
 
@@ -8,6 +10,9 @@ const statuses: Record<ApiErrorCode, number> = {
   invalid_request: 400,
   invalid_code: 401,
   unauthorized: 401,
+  forbidden: 403,
+  not_found: 404,
+  not_ready: 409,
   rate_limited: 429,
   server_error: 500,
 };
@@ -36,6 +41,51 @@ export async function getApiUser(request: Request) {
   return user?.id && user.email
     ? { id: user.id, email: user.email, name: user.name ?? null }
     : null;
+}
+
+/** Returns null for signed-out visitors and for users who are not admins. */
+export async function isAdmin(userId: string): Promise<boolean> {
+  const [row] = await getDb().select({ role: users.role }).from(users).where(eq(users.id, userId));
+  return row?.role === "admin";
+}
+
+type Context<P> = { params: Promise<P> };
+
+/** A route that needs a signed-in user. Domain errors become API errors. */
+export function userRoute<P = Record<string, never>>(
+  handler: (input: {
+    request: Request;
+    user: { id: string; email: string };
+    params: P;
+  }) => Promise<unknown>,
+  options: { admin?: boolean } = {},
+) {
+  return async (request: Request, context: Context<P>) => {
+    const user = await getApiUser(request);
+    if (!user) return errorResponse("unauthorized", "Sign in to continue.");
+    if (options.admin && !(await isAdmin(user.id))) {
+      return errorResponse("forbidden", "This is for admins only.");
+    }
+    try {
+      const result = await handler({ request, user, params: await context.params });
+      if (result instanceof Response) return result;
+      return result === undefined
+        ? new Response(null, { status: 204 })
+        : Response.json(result, { headers: { "cache-control": "no-store" } });
+    } catch (error) {
+      if (error instanceof UserError) return errorResponse(error.code, error.message);
+      if (error instanceof AdminError) return errorResponse("invalid_request", error.message);
+      console.error(error);
+      return errorResponse("server_error", "Something went wrong. Try again.");
+    }
+  };
+}
+
+/** The validated body of a request, or a clear error. */
+export async function requireBody<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
+  const body = await readBody(request, schema);
+  if (body === null) throw new UserError("invalid_request", "Check the details you sent.");
+  return body;
 }
 
 export function requireSecret(): string {

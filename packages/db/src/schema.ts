@@ -241,6 +241,8 @@ export const roleSkills = pgTable(
     position: integer("position").notNull(),
     jdCount: integer("jd_count").notNull().default(0),
     evidence: evidenceKind("evidence").notNull(),
+    /** One line on why the role needs this skill. */
+    reason: text("reason"),
     updatedAt: timestamptz("updated_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.roleId, t.skillId] })],
@@ -257,7 +259,10 @@ export const researchRuns = pgTable(
     country: text("country").notNull(),
     jdsFound: integer("jds_found").notNull().default(0),
     jdsRelevant: integer("jds_relevant").notNull().default(0),
+    /** What a running research is doing, for the progress screen. */
+    stage: text("stage"),
     error: text("error"),
+    createdAt: createdAt(),
     startedAt: timestamptz("started_at"),
     finishedAt: timestamptz("finished_at"),
   },
@@ -314,6 +319,8 @@ export const jdRaw = pgTable(
     fetchedAt: timestamptz("fetched_at").notNull().defaultNow(),
     lastSeenAt: timestamptz("last_seen_at").notNull().defaultNow(),
     hash: text("hash").notNull().unique(),
+    /** Set once the skills this posting asks for are in jd_skills. */
+    skillsExtractedAt: timestamptz("skills_extracted_at"),
   },
   (t) => [index().on(t.country, t.postedAt)],
 );
@@ -329,6 +336,7 @@ export const jdSkills = pgTable(
     jdId: jdId(),
     skillId: skillId(),
     required: boolean("required").notNull(),
+    level: skillLevel("level"),
     rawTerm: text("raw_term").notNull(),
     confidence: real("confidence"),
   },

@@ -12,6 +12,7 @@
     "generate": "drizzle-kit generate",
     "migrate": "tsx --env-file-if-exists=../../.env src/migrate.ts",
     "local": "tsx src/local.ts",
+    "admin:grant": "tsx --env-file-if-exists=../../.env scripts/grant-admin.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

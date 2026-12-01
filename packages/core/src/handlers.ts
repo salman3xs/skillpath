@@ -1,0 +1,52 @@
+/** What the worker does for each kind of job. */
+import { type Database, researchRuns } from "@skillpath/db";
+import { collectAll, dropStalePostings } from "@skillpath/jobs-data";
+import type { CollectorHttp, EmbeddingProvider, JdSource, LlmProvider, UsageGate } from "@skillpath/plugins";
+import { executeResearch, resolveTerms } from "@skillpath/research";
+import { eq } from "drizzle-orm";
+import type { JobName, JobQueue, Jobs } from "./jobs";
+import { prepareFirstSkills } from "./research";
+
+export interface HandlerDeps {
+  db: Database;
+  llm: LlmProvider;
+  embeddings: EmbeddingProvider;
+  usage: UsageGate;
+  queue: JobQueue;
+  jdSources: JdSource[];
+  http: CollectorHttp;
+  country: string;
+  now?: () => Date;
+}
+
+export type JobHandlers = { [K in JobName]: (data: Jobs[K]) => Promise<unknown> };
+
+export function createJobHandlers(deps: HandlerDeps): JobHandlers {
+  return {
+    async resolve({ userId, kind, term }) {
+      const [result] = await resolveTerms(deps, kind, [term], { createdBy: userId });
+      return result;
+    },
+
+    async research({ runId }) {
+      const outcome = await executeResearch(deps, runId);
+      const [run] = await deps.db.select().from(researchRuns).where(eq(researchRuns.id, runId));
+      if (outcome === "done" && run?.roleId) {
+        await prepareFirstSkills(deps, run.roleId, run.country);
+      }
+      return { outcome };
+    },
+
+    async resume() {
+      throw new Error("Resume parsing is not set up yet.");
+    },
+
+    async collect() {
+      const results = await collectAll({ ...deps, sources: deps.jdSources }, (r) =>
+        console.log(`${r.company}: ${r.error ?? `${r.found} postings, ${r.added} new`}`),
+      );
+      const removed = await dropStalePostings(deps.db, deps.now?.());
+      return { added: results.reduce((n, r) => n + r.added, 0), removed };
+    },
+  };
+}

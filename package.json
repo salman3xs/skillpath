@@ -14,6 +14,9 @@
     "lint": "eslint .",
     "typecheck": "turbo run typecheck",
     "test": "vitest run",
+    "collect": "pnpm --filter @skillpath/jobs-data run collect",
+    "report:coverage": "pnpm --filter @skillpath/research run report:coverage",
+    "admin:grant": "pnpm --filter @skillpath/db run admin:grant",
     "db:local": "pnpm --filter @skillpath/db run local",
     "db:generate": "pnpm --filter @skillpath/db run generate",
     "db:migrate": "pnpm --filter @skillpath/db run migrate"
