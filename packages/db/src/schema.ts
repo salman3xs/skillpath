@@ -358,7 +358,13 @@ export const subtopicEvidence = pgTable(
 export const resumes = pgTable("resumes", {
   id: id(),
   userId: userId(),
-  filePath: text("file_path"),
+  /** The uploaded file, base64. Held only until it has been read. */
+  fileData: text("file_data"),
+  fileType: text("file_type").$type<"pdf" | "docx">(),
+  /** Why the file could not be read, in words for the user. */
+  error: text("error"),
+  /** When the user confirmed the skills taken from it. */
+  confirmedAt: timestamptz("confirmed_at"),
   rawText: text("raw_text"),
   keepTextConsent: boolean("keep_text_consent").notNull().default(false),
   parsedJson: jsonb("parsed_json"),

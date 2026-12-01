@@ -6,6 +6,8 @@ import { executeResearch, resolveTerms } from "@skillpath/research";
 import { eq } from "drizzle-orm";
 import type { JobName, JobQueue, Jobs } from "./jobs";
 import { prepareFirstSkills } from "./research";
+import { discardAbandonedResumes } from "./resume";
+import { parseResume } from "./resume-parse";
 
 export interface HandlerDeps {
   db: Database;
@@ -37,8 +39,8 @@ export function createJobHandlers(deps: HandlerDeps): JobHandlers {
       return { outcome };
     },
 
-    async resume() {
-      throw new Error("Resume parsing is not set up yet.");
+    async resume({ resumeId }) {
+      return { outcome: await parseResume(deps, resumeId) };
     },
 
     async collect() {
@@ -46,6 +48,7 @@ export function createJobHandlers(deps: HandlerDeps): JobHandlers {
         console.log(`${r.company}: ${r.error ?? `${r.found} postings, ${r.added} new`}`),
       );
       const removed = await dropStalePostings(deps.db, deps.now?.());
+      await discardAbandonedResumes(deps.db, deps.now?.());
       return { added: results.reduce((n, r) => n + r.added, 0), removed };
     },
   };

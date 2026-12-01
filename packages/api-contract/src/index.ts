@@ -25,6 +25,18 @@ export const apiError = z.object({
   }),
 });
 
+export const level = z.enum(["beginner", "intermediate", "advanced"]);
+
+export const resolveBody = z.object({
+  kind: z.enum(["skill", "role"]),
+  text: z.string().trim().min(1).max(120),
+});
+
+export const skillList = z.object({
+  skills: z.array(z.object({ skillId: z.uuid(), level })).max(60),
+});
+
+export type Level = z.infer<typeof level>;
 export type User = z.infer<typeof user>;
 export type SignedIn = z.infer<typeof signedIn>;
 export type ApiErrorCode = z.infer<typeof apiError>["error"]["code"];

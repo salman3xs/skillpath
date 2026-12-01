@@ -35,6 +35,8 @@ const nextConfig: NextConfig = {
     "@skillpath/research",
   ],
   turbopack: { root: rootDir },
+  // Resumes may be up to 5 MB, plus the form around them.
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
 };
 
 export default nextConfig;

@@ -13,7 +13,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className="min-h-screen bg-white text-slate-900 antialiased">
-        <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6">
+        <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 px-6 py-10">
           {children}
         </main>
       </body>

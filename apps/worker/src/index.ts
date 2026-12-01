@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { createJobHandlers, type JobName, startPgQueue } from "@skillpath/core";
+import { type JobName, startPgQueue } from "@skillpath/core";
+import { createJobHandlers } from "@skillpath/core/worker";
 import { getDb, jdRaw, jobSources } from "@skillpath/db";
 import { plugins } from "@skillpath/distribution";
 import { addCompanies, createPoliteHttp } from "@skillpath/jobs-data";

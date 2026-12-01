@@ -5,10 +5,12 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./worker": "./src/worker.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "eval:resumes": "tsx --env-file-if-exists=../../.env scripts/eval-resumes.ts"
   },
   "dependencies": {
     "@skillpath/db": "workspace:*",
@@ -17,12 +19,20 @@
     "@skillpath/plugins": "workspace:*",
     "@skillpath/research": "workspace:*",
     "drizzle-orm": "^0.45.4",
+    "mammoth": "^1.13.0",
     "nodemailer": "^8.0.11",
-    "pg-boss": "^12.40.0"
+    "pdf-parse": "^2.4.5",
+    "pg-boss": "^12.40.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@electric-sql/pglite-pgvector": "^0.1.1",
-    "@types/nodemailer": "^8.0.2"
+    "@skillpath/llm": "workspace:*",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pdfkit": "^0.17.0",
+    "docx": "^9.16.2",
+    "pdfkit": "^0.21.0",
+    "tsx": "^4.23.15"
   }
 }

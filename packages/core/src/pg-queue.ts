@@ -7,7 +7,7 @@ const queues: Record<JobName, { retryLimit: number; expireInSeconds: number; ret
   {
     resolve: { retryLimit: 1, expireInSeconds: 300 },
     research: { retryLimit: 0, expireInSeconds: 1800 },
-    resume: { retryLimit: 2, retryDelay: 20, expireInSeconds: 900 },
+    resume: { retryLimit: 1, retryDelay: 20, expireInSeconds: 900 },
     collect: { retryLimit: 0, expireInSeconds: 3600 },
   };
 
