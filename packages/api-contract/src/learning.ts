@@ -147,3 +147,44 @@ export type Today = z.infer<typeof today>;
 export type TodayItem = z.infer<typeof todayItem>;
 export type CheckView = z.infer<typeof checkView>;
 export type ResumeStatus = z.infer<typeof resumeStatus>;
+
+export const lessonQuestion = z.object({
+  id: z.string(),
+  question: z.string(),
+  options: z.array(z.string()),
+  /** Only once the lesson is done. */
+  correctIndex: z.number().optional(),
+  explanation: z.string().optional(),
+});
+
+export const lesson = z.object({
+  itemId: z.string(),
+  kind: z.enum(["new", "review"]),
+  done: z.boolean(),
+  skill: z.string(),
+  topic: z.string(),
+  level,
+  title: z.string(),
+  body: z.string(),
+  takeaway: z.string(),
+  questions: z.array(lessonQuestion),
+});
+
+/** Question id to the chosen option, 0 to 3. */
+export const quizBody = z.object({ answers: z.record(z.string(), z.int().min(0).max(3)) });
+
+export const quizResult = z.object({
+  correct: z.number(),
+  total: z.number(),
+  results: z.array(
+    z.object({
+      questionId: z.string(),
+      correct: z.boolean(),
+      correctIndex: z.number(),
+      explanation: z.string(),
+    }),
+  ),
+});
+
+export type Lesson = z.infer<typeof lesson>;
+export type QuizResult = z.infer<typeof quizResult>;

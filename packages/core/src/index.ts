@@ -4,6 +4,7 @@ export * from "./check";
 export * from "./defaults";
 export * from "./errors";
 export * from "./jobs";
+export * from "./lesson";
 export * from "./login-code";
 export * from "./lookup";
 export * from "./mailer";

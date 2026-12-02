@@ -103,14 +103,8 @@ export default function TodayScreen() {
           <Text style={styles.heading}>{item.topic}</Text>
           <Text style={styles.text}>{item.description}</Text>
           <Button
-            title={item.kind === "review" ? "I have reviewed this" : "I have learned this"}
-            disabled={action.busy}
-            onPress={() =>
-              void action.run(async (token) => {
-                await api.completeItem(token, item.id);
-                await reload();
-              })
-            }
+            title={item.kind === "review" ? "Start review" : "Start lesson"}
+            onPress={() => router.push(`/lesson/${item.id}`)}
           />
         </View>
       ))}

@@ -3,9 +3,11 @@ import { z } from "zod";
 import {
   checkView,
   type Level,
+  lesson,
   lookup,
   mySkills,
   type PathStatus,
+  quizResult,
   type Resolution,
   resumeStatus,
   targetSummary,
@@ -159,6 +161,14 @@ export function createApiClient(baseUrl: string, fetchFn: typeof fetch = fetch) 
     },
     async today(token: string) {
       return today.parse(await call("GET", "/path", { token }));
+    },
+    async lesson(token: string, itemId: string) {
+      return lesson.parse(await call("GET", `/path/items/${at(itemId)}/lesson`, { token }));
+    },
+    async submitQuiz(token: string, itemId: string, answers: Record<string, number>) {
+      return quizResult.parse(
+        await call("POST", `/path/items/${at(itemId)}/quiz`, { body: { answers }, token }),
+      );
     },
     async completeItem(token: string, itemId: string) {
       await call("POST", `/path/items/${at(itemId)}/complete`, { token });

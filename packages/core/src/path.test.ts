@@ -2,6 +2,7 @@
 import { checkView, targetView, today as todayShape } from "@skillpath/api-contract";
 import {
   pathItems,
+  quizQuestions,
   researchRuns,
   resumes,
   roles,
@@ -29,6 +30,8 @@ import {
   removeTarget,
   suggestRoles,
 } from "./path";
+import { createFakeLlm } from "@skillpath/llm/fake";
+import { getLesson, submitQuiz } from "./lesson";
 import { completeItem, getToday, recordQuizRound } from "./progress";
 
 let database: Awaited<ReturnType<typeof createTestDb>>;
@@ -192,7 +195,46 @@ describe("editing and learning", () => {
     expect((await today()).due[0]!.id).toBe(first.due[0]!.id);
     await expect(completeItem(deps(), userId, first.upcoming[0]!.id)).rejects.toThrow("later day");
 
-    await completeItem(deps(), userId, first.due[0]!.id);
+    // The lesson is written once, and the answers stay hidden until the quiz is done.
+    const llm = createFakeLlm(() => ({
+      title: "GST basics",
+      body: "Goods and services tax is collected at each step of a sale. ".repeat(6),
+      takeaway: "Tax is charged at every step.",
+      questions: Array.from({ length: 5 }, (_, n) => ({
+        question: `Question ${n + 1}?`,
+        options: ["Right", "Wrong A", "Wrong B", "Wrong C"],
+        correctIndex: 0,
+        explanation: "Because.",
+      })),
+    }));
+    const lessonDeps = { ...deps(), llm };
+    const lesson = await getLesson(lessonDeps, userId, first.due[0]!.id);
+    await getLesson(lessonDeps, userId, first.due[0]!.id);
+    expect(llm.calls).toHaveLength(1);
+    expect(lesson.done).toBe(false);
+    expect(lesson.questions).toHaveLength(4);
+    expect(lesson.questions[0]).not.toHaveProperty("correctIndex");
+    await expect(submitQuiz(lessonDeps, userId, first.due[0]!.id, {})).rejects.toThrow("Answer every");
+
+    const rows = await database.db.select().from(quizQuestions);
+    const pick = (right: boolean) =>
+      Object.fromEntries(
+        lesson.questions.map((q) => {
+          const answer = rows.find((r) => r.id === q.id)!.correctIndex;
+          return [q.id, right ? answer : (answer + 1) % 4];
+        }),
+      );
+    const result = await submitQuiz(lessonDeps, userId, first.due[0]!.id, pick(false));
+    expect(result.correct).toBe(0);
+    const [mastery] = await database.db.select().from(userSubtopicProgress);
+    expect(mastery!.mastery).toBe(0);
+    const finished = await getLesson(lessonDeps, userId, first.due[0]!.id);
+    expect(finished.done).toBe(true);
+    expect(finished.questions.map((q) => q.id)).toEqual(lesson.questions.map((q) => q.id));
+    expect(finished.questions[0]).toHaveProperty("explanation");
+    await expect(submitQuiz(lessonDeps, userId, first.due[0]!.id, pick(true))).rejects.toThrow(
+      "already finished",
+    );
 
     const after = await today();
     expect(after.learnedToday).toBe(true);
@@ -246,7 +288,7 @@ describe("editing and learning", () => {
       .select()
       .from(userSubtopicProgress)
       .where(eq(userSubtopicProgress.subtopicId, gst1!.id));
-    expect(progress).toMatchObject({ mastery: 0.15, quizRounds: 2 });
+    expect(progress).toMatchObject({ mastery: 0.15, quizRounds: 3 });
     expect(progress!.nextReviewAt!.getTime()).toBe(clock.getTime() + 86_400_000);
   });
 });

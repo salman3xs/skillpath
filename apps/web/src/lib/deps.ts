@@ -6,3 +6,8 @@ import { plugins } from "@skillpath/distribution";
 export async function startDeps() {
   return { db: getDb(), usage: plugins.usage, queue: await getJobQueue() };
 }
+
+/** The same, plus the model that writes lessons. */
+export async function lessonDeps() {
+  return { ...(await startDeps()), llm: plugins.llm };
+}

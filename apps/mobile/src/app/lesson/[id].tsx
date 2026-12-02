@@ -1,0 +1,104 @@
+import type { Lesson, QuizResult } from "@skillpath/api-contract";
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { api } from "../../lib/api";
+import { useAction, useLoad } from "../../lib/hooks";
+import { Button, ErrorText, Screen, styles } from "../../lib/ui";
+
+const paragraphs = (body: string) => body.split(/\n{2,}/).filter(Boolean);
+
+export default function LessonScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: lesson, error, reload } = useLoad((token) => api.lesson(token, id));
+  const [picked, setPicked] = useState<Record<string, number>>({});
+  const [result, setResult] = useState<QuizResult | null>(null);
+  const action = useAction();
+
+  if (!lesson) {
+    return (
+      <Screen>
+        <ErrorText message={error} />
+        {error ? <Button title="Try again" onPress={() => void reload()} /> : (
+          <>
+            <ActivityIndicator size="large" />
+            <Text style={styles.text}>Preparing your lesson. The first time takes up to a minute.</Text>
+          </>
+        )}
+      </Screen>
+    );
+  }
+  const answered = lesson.questions.every((q) => picked[q.id] !== undefined);
+  const reveal = (q: Lesson["questions"][number]) => {
+    const row = result?.results.find((r) => r.questionId === q.id);
+    return { correctIndex: row?.correctIndex ?? q.correctIndex, explanation: row?.explanation ?? q.explanation };
+  };
+  const showing = lesson.done || result !== null;
+
+  return (
+    <Screen>
+      <Text style={styles.note}>
+        {lesson.kind === "review" ? "Review" : "New today"} · {lesson.skill} · {lesson.level}
+      </Text>
+      <Text style={styles.title}>{lesson.title}</Text>
+      {paragraphs(lesson.body).map((p) => (
+        <Text key={p} style={styles.text}>{p}</Text>
+      ))}
+      <View style={styles.card}>
+        <Text style={styles.text}>
+          <Text style={styles.strong}>Remember: </Text>
+          {lesson.takeaway}
+        </Text>
+      </View>
+
+      {result && (
+        <Text style={styles.success}>
+          You got {result.correct} of {result.total} right.
+        </Text>
+      )}
+      <Text style={styles.heading}>{showing ? "The answers" : "Quick quiz"}</Text>
+      {lesson.questions.map((q, n) => {
+        const { correctIndex, explanation } = reveal(q);
+        return (
+          <View key={q.id} style={styles.card}>
+            <Text style={styles.strong}>
+              {n + 1}. {q.question}
+            </Text>
+            {q.options.map((option, i) => {
+              const right = showing && i === correctIndex;
+              const chosen = picked[q.id] === i;
+              return (
+                <Pressable
+                  key={option}
+                  disabled={showing}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: chosen }}
+                  onPress={() => setPicked((p) => ({ ...p, [q.id]: i }))}
+                >
+                  <Text style={[styles.text, chosen && { fontWeight: "700" }, right && { color: "#166534" }]}>
+                    {chosen ? "◉" : "○"} {option}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            {showing && explanation && <Text style={styles.note}>{explanation}</Text>}
+          </View>
+        );
+      })}
+      <ErrorText message={action.error} />
+      {showing ? (
+        <Button title="Back to today" onPress={() => router.replace("/")} />
+      ) : (
+        <Button
+          title={action.busy ? "Checking…" : "Finish"}
+          disabled={!answered || action.busy}
+          onPress={() =>
+            void action.run(async (token) => {
+              setResult(await api.submitQuiz(token, lesson.itemId, picked));
+            })
+          }
+        />
+      )}
+    </Screen>
+  );
+}

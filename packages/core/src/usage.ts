@@ -1,4 +1,4 @@
-import { type Database, researchRuns } from "@skillpath/db";
+import { type Database, contentItems, researchRuns } from "@skillpath/db";
 import type { UsageGate } from "@skillpath/plugins";
 import { count, gte } from "drizzle-orm";
 
@@ -10,11 +10,17 @@ export function createUsageGate(
 ): UsageGate {
   return {
     async canRun(kind) {
-      // TODO(spec): content generation arrives in M5; its cap is checked there.
-      if (kind !== "research") return true;
-      const cap = Number(env.DAILY_RESEARCH_CAP || 10);
       const midnight = now();
       midnight.setUTCHours(0, 0, 0, 0);
+      if (kind === "generation") {
+        const cap = Number(env.DAILY_GENERATION_CAP || 20);
+        const [row] = await db()
+          .select({ n: count() })
+          .from(contentItems)
+          .where(gte(contentItems.generatedAt, midnight));
+        return (row?.n ?? 0) < cap;
+      }
+      const cap = Number(env.DAILY_RESEARCH_CAP || 10);
       const [row] = await db()
         .select({ n: count() })
         .from(researchRuns)

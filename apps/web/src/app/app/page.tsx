@@ -1,24 +1,27 @@
-import { completeItem, getToday, resumeState, startCheck, UserError } from "@skillpath/core";
+import { getLesson, getToday, resumeState, startCheck, UserError } from "@skillpath/core";
 import { getDb } from "@skillpath/db";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AutoRefresh, SubmitButton } from "@/lib/client";
-import { startDeps } from "@/lib/deps";
+import { lessonDeps, startDeps } from "@/lib/deps";
 import { requireUser } from "@/lib/session";
 import { button, ErrorNote, quietButton } from "@/lib/ui";
 
 async function act(form: FormData) {
   "use server";
   const user = await requireUser();
-  let next = "/app";
+  let next: string;
   try {
     const deps = await startDeps();
     const check = form.get("check");
     if (check) {
       next = `/app/checks/${(await startCheck(deps, user.id, String(check))).id}`;
     } else {
-      await completeItem(deps, user.id, String(form.get("item")));
+      // Writes the lesson if this is the first time anyone opens the topic.
+      const item = String(form.get("item"));
+      await getLesson(await lessonDeps(), user.id, item);
+      next = `/app/lesson/${item}`;
     }
   } catch (error) {
     if (!(error instanceof UserError)) throw error;
@@ -98,18 +101,12 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
           <p className="text-slate-700">{item.description}</p>
           <form action={act}>
             <input type="hidden" name="item" value={item.id} />
-            <SubmitButton pending="Saving…" className={button}>
-              {item.kind === "review" ? "I have reviewed this" : "I have learned this"}
+            <SubmitButton pending="Preparing your lesson… (up to a minute)" className={button}>
+              {item.kind === "review" ? "Start review" : "Start lesson"}
             </SubmitButton>
           </form>
         </article>
       ))}
-      {today.due.length > 0 && (
-        <p className="text-sm text-slate-500">
-          Short lessons and quizzes for each topic arrive in a later milestone.
-        </p>
-      )}
-
       {today.preparing.length > 0 && !today.researchLimited && (
         <>
           <AutoRefresh seconds={4} />
