@@ -188,3 +188,20 @@ export const quizResult = z.object({
 
 export type Lesson = z.infer<typeof lesson>;
 export type QuizResult = z.infer<typeof quizResult>;
+
+export const settings = z.object({
+  notifyTime: z.string(),
+  timezone: z.string(),
+  paused: z.boolean(),
+  devices: z.number(),
+});
+export const settingsBody = z.object({
+  notifyTime: z.string().optional(),
+  timezone: z.string().max(64).optional(),
+  paused: z.boolean().optional(),
+});
+export const tokenBody = z.object({
+  token: z.string().min(10).max(4096),
+  platform: z.enum(["web", "android"]),
+});
+export type Settings = z.infer<typeof settings>;

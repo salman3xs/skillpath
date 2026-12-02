@@ -1,13 +1,21 @@
 /** What the worker does for each kind of job. */
 import { type Database, researchRuns, userPathSkills, userTargets } from "@skillpath/db";
 import { collectAll, dropStalePostings } from "@skillpath/jobs-data";
-import type { CollectorHttp, EmbeddingProvider, JdSource, LlmProvider, UsageGate } from "@skillpath/plugins";
+import type {
+  CollectorHttp,
+  EmbeddingProvider,
+  JdSource,
+  LlmProvider,
+  Notifier,
+  UsageGate,
+} from "@skillpath/plugins";
 import { executeResearch, resolveTerms } from "@skillpath/research";
 import { and, eq, isNotNull } from "drizzle-orm";
 import type { JobName, JobQueue, Jobs } from "./jobs";
 import { rebuildQueue } from "./queue-state";
 import { prepareFirstSkills } from "./research";
 import { discardAbandonedResumes } from "./resume";
+import { sendDueReminders } from "./notifications";
 import { parseResume } from "./resume-parse";
 
 export interface HandlerDeps {
@@ -15,6 +23,7 @@ export interface HandlerDeps {
   llm: LlmProvider;
   embeddings: EmbeddingProvider;
   usage: UsageGate;
+  notifier: Notifier;
   queue: JobQueue;
   jdSources: JdSource[];
   http: CollectorHttp;
@@ -66,6 +75,10 @@ export function createJobHandlers(deps: HandlerDeps): JobHandlers {
       const removed = await dropStalePostings(deps.db, deps.now?.());
       await discardAbandonedResumes(deps.db, deps.now?.());
       return { added: results.reduce((n, r) => n + r.added, 0), removed };
+    },
+
+    async remind() {
+      return { reminded: await sendDueReminders(deps) };
     },
   };
 }

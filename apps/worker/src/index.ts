@@ -14,6 +14,7 @@ const handlers = createJobHandlers({
   llm: plugins.llm,
   embeddings: plugins.embeddings,
   usage: plugins.usage,
+  notifier: plugins.notifier,
   jdSources: plugins.jdSources,
   http: createPoliteHttp({ userAgent: process.env.CRAWLER_USER_AGENT || "SkillPathBot/0.1" }),
   country: process.env.DEFAULT_COUNTRY || "IN",
@@ -32,6 +33,8 @@ for (const name of Object.keys(handlers) as JobName[]) {
 
 // Postings are collected every night, and once on a new installation.
 await boss.schedule("collect", "0 1 * * *");
+// Reminders go out at each person's chosen time, so the check runs often.
+await boss.schedule("remind", "*/10 * * * *");
 const [listed] = await db.select({ id: jobSources.id }).from(jobSources).limit(1);
 if (!listed) {
   const csv = new URL("../../../seed/companies.csv", import.meta.url);

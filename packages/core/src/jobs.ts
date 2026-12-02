@@ -6,6 +6,7 @@ export interface Jobs {
   research: { runId: string };
   resume: { resumeId: string };
   collect: Record<string, never>;
+  remind: Record<string, never>;
 }
 export type JobName = keyof Jobs;
 

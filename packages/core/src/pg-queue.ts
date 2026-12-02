@@ -9,6 +9,7 @@ const queues: Record<JobName, { retryLimit: number; expireInSeconds: number; ret
     research: { retryLimit: 0, expireInSeconds: 1800 },
     resume: { retryLimit: 1, retryDelay: 20, expireInSeconds: 900 },
     collect: { retryLimit: 0, expireInSeconds: 3600 },
+    remind: { retryLimit: 0, expireInSeconds: 300 },
   };
 
 /** `sender` only adds and reads jobs; `worker` also looks after the queue tables. */

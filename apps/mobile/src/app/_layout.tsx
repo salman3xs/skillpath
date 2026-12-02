@@ -35,6 +35,8 @@ function Routes() {
         <Stack.Screen name="roles" options={{ title: "Target role" }} />
         <Stack.Screen name="target/[id]" options={{ title: "Skill path" }} />
         <Stack.Screen name="check/[id]" options={{ title: "Market check" }} />
+        <Stack.Screen name="lesson/[id]" options={{ title: "Lesson" }} />
+        <Stack.Screen name="settings" options={{ title: "Reminders" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />

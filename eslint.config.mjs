@@ -9,6 +9,7 @@ export default tseslint.config(
       "**/.turbo/**",
       "**/.expo/**",
       "**/dist/**",
+      "apps/web/public/**",
       "**/next-env.d.ts",
       "**/expo-env.d.ts",
     ],

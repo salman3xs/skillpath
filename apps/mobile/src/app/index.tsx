@@ -142,6 +142,7 @@ export default function TodayScreen() {
       ))}
       <Button title="Add a role" onPress={() => router.push("/roles")} secondary />
       <Button title="My skills" onPress={() => router.push("/skills")} secondary />
+      <Button title="Reminders" onPress={() => router.push("/settings")} secondary />
       {footer}
     </Screen>
   );

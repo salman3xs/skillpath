@@ -13,8 +13,12 @@ const config: ExpoConfig = {
   userInterfaceStyle: "light",
   // TODO(spec): iOS is deferred. To add it, list "ios" here and set ios.bundleIdentifier.
   platforms: ["android"],
-  android: { package: appId },
-  plugins: ["expo-router", "expo-secure-store"],
+  // Reminders need the google-services.json from the Firebase project, set at build time.
+  android: {
+    package: appId,
+    ...(process.env.GOOGLE_SERVICES_FILE ? { googleServicesFile: process.env.GOOGLE_SERVICES_FILE } : {}),
+  },
+  plugins: ["expo-router", "expo-secure-store", "expo-notifications"],
 };
 
 export default config;

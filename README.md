@@ -2,7 +2,7 @@
 
 Five minutes a day towards the role you want. "SkillPath" is a working name.
 
-**Status:** milestones M0 to M4. You can upload a resume, choose a target role, get a skill path drawn from current job posts, edit and confirm it, and receive one new topic a day. Lessons, quizzes and notifications come in later milestones.
+**Status:** milestones M0 to M6. You can upload a resume, choose a target role, get a skill path drawn from current job posts, edit and confirm it, and learn one new topic a day through a short lesson and quiz, with reviews after 1, 7, 21 and 60 days and a daily reminder. Reminders use Firebase Cloud Messaging and need your own Firebase project (see `.env.example`); without one they are printed in the worker's terminal.
 
 ## What you need
 

@@ -10,6 +10,7 @@ import {
   quizResult,
   type Resolution,
   resumeStatus,
+  settings,
   targetSummary,
   targetView,
   today,
@@ -161,6 +162,21 @@ export function createApiClient(baseUrl: string, fetchFn: typeof fetch = fetch) 
     },
     async today(token: string) {
       return today.parse(await call("GET", "/path", { token }));
+    },
+    async settings(token: string) {
+      return settings.parse(await call("GET", "/me/settings", { token }));
+    },
+    async saveSettings(
+      token: string,
+      change: { notifyTime?: string; timezone?: string; paused?: boolean },
+    ) {
+      await call("PUT", "/me/settings", { body: change, token });
+    },
+    async registerDevice(token: string, deviceToken: string) {
+      await call("POST", "/push/subscribe", {
+        body: { token: deviceToken, platform: "android" },
+        token,
+      });
     },
     async lesson(token: string, itemId: string) {
       return lesson.parse(await call("GET", `/path/items/${at(itemId)}/lesson`, { token }));

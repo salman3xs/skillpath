@@ -8,6 +8,8 @@ export * from "./lesson";
 export * from "./login-code";
 export * from "./lookup";
 export * from "./mailer";
+export * from "./notifications";
+export * from "./notifier";
 export * from "./pasted";
 export * from "./path";
 export * from "./pg-queue";

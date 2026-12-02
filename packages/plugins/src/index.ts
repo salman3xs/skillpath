@@ -70,9 +70,23 @@ export interface UsageGate {
   canRun(kind: "research" | "generation"): Promise<boolean>;
 }
 
+export interface PushMessage {
+  title: string;
+  body: string;
+  /** Where tapping the notification goes. */
+  url: string;
+}
+
+/** Sends a notification to one browser or phone. */
+export interface Notifier {
+  /** "invalid" means the token is dead and should be forgotten. Temporary failures throw. */
+  send(token: string, message: PushMessage): Promise<"sent" | "invalid">;
+}
+
 /** The set of implementations an installation runs with. */
 export interface Plugins {
   mailer: Mailer;
+  notifier: Notifier;
   /** Sign-in providers added to the web app, next to the emailed link. */
   authProviders: Provider[];
   llm: LlmProvider;

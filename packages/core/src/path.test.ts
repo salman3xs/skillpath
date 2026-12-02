@@ -32,6 +32,7 @@ import {
 } from "./path";
 import { createFakeLlm } from "@skillpath/llm/fake";
 import { getLesson, submitQuiz } from "./lesson";
+import { getSettings, registerToken, sendDueReminders, updateSettings } from "./notifications";
 import { completeItem, getToday, recordQuizRound } from "./progress";
 
 let database: Awaited<ReturnType<typeof createTestDb>>;
@@ -290,6 +291,46 @@ describe("editing and learning", () => {
       .where(eq(userSubtopicProgress.subtopicId, gst1!.id));
     expect(progress).toMatchObject({ mastery: 0.15, quizRounds: 3 });
     expect(progress!.nextReviewAt!.getTime()).toBe(clock.getTime() + 86_400_000);
+  });
+});
+
+describe("daily reminders", () => {
+  test("go out once a day, at the chosen time, to devices that still work", async () => {
+    const saved = clock;
+    const base = new Date(saved);
+    // 09:00 in the default zone (Asia/Kolkata) is 03:30 UTC.
+    const at = (hour: number, minute: number, plusDays = 1) =>
+      new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() + plusDays, hour, minute));
+    const sentTo: { token: string; title: string }[] = [];
+    const notifier = {
+      send: async (token: string, message: { title: string }) => {
+        if (token === "dead") return "invalid" as const;
+        sentTo.push({ token, title: message.title });
+        return "sent" as const;
+      },
+    };
+    const run = (when: Date) =>
+      sendDueReminders({ db: database.db, notifier, queue, usage: deps().usage, now: () => when } as never);
+
+    await registerToken(database.db, userId, "good", "web");
+    await registerToken(database.db, userId, "dead", "android");
+    expect((await getSettings(database.db, userId)).devices).toBe(2);
+
+    expect(await run(at(3, 0))).toBe(0);
+    expect(await run(at(4, 0))).toBe(1);
+    expect(sentTo.map((s) => s.token)).toEqual(["good"]);
+    // The dead device is forgotten, and the same day is not reminded twice.
+    expect((await getSettings(database.db, userId)).devices).toBe(1);
+    expect(await run(at(5, 0))).toBe(0);
+
+    await updateSettings(database.db, userId, { notifyTime: "08:00" });
+    expect(await run(at(4, 0, 2))).toBe(1);
+    await updateSettings(database.db, userId, { paused: true });
+    expect(await run(at(4, 0, 3))).toBe(0);
+    await expect(updateSettings(database.db, userId, { notifyTime: "25:00" })).rejects.toThrow("such as");
+    await expect(updateSettings(database.db, userId, { timezone: "Mars/Base" })).rejects.toThrow("recognised");
+    await updateSettings(database.db, userId, { paused: false, notifyTime: "09:00" });
+    clock = saved;
   });
 });
 

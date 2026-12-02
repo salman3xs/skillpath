@@ -559,10 +559,12 @@ export const userSubtopicProgress = pgTable(
   ],
 );
 
+/** Firebase Cloud Messaging tokens: one per browser or phone a user has allowed. */
 export const pushSubscriptions = pgTable("push_subscriptions", {
   id: id(),
   userId: userId(),
-  endpoint: text("endpoint").notNull().unique(),
-  keys: jsonb("keys").$type<{ p256dh: string; auth: string }>().notNull(),
+  token: text("token").notNull().unique(),
+  platform: text("platform", { enum: ["web", "android"] }).notNull(),
   failureCount: integer("failure_count").notNull().default(0),
+  createdAt: createdAt(),
 });

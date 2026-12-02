@@ -6,3 +6,6 @@ packages:
 allowBuilds:
   esbuild: true
   sharp: true
+  # Optional postinstall steps of the Firebase and protobuf libraries; not needed here.
+  "@firebase/util": false
+  protobufjs: false

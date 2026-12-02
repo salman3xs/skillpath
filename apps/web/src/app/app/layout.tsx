@@ -20,6 +20,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </Link>
         <Link href="/app/roles">Roles</Link>
         <Link href="/app/skills">My skills</Link>
+        <Link href="/app/settings">Reminders</Link>
         <form action={leave} className="ml-auto">
           <button type="submit" className="text-slate-600 underline">
             Sign out
