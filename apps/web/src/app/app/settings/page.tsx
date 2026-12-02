@@ -19,7 +19,14 @@ async function save(form: FormData) {
     });
   } catch (error) {
     if (!(error instanceof UserError)) throw error;
-    next = `/app/settings?error=${encodeURIComponent(error.message)}`;
+    // Keep what was typed, so a mistake does not wipe the form.
+    const typed = new URLSearchParams({
+      error: error.message,
+      time: String(form.get("notifyTime") ?? ""),
+      zone: String(form.get("timezone") ?? ""),
+      paused: form.get("paused") === "on" ? "1" : "",
+    });
+    next = `/app/settings?${typed}`;
   }
   revalidatePath("/app/settings");
   redirect(next);
@@ -27,7 +34,7 @@ async function save(form: FormData) {
 
 export default async function SettingsPage({ searchParams }: PageProps<"/app/settings">) {
   const user = await requireUser();
-  const { error, saved } = await searchParams;
+  const { error, saved, time, zone, paused } = await searchParams;
   const settings = await getSettings(getDb(), user.id);
 
   return (
@@ -46,7 +53,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
           <input
             type="time"
             name="notifyTime"
-            defaultValue={settings.notifyTime}
+            defaultValue={typeof time === "string" && time ? time : settings.notifyTime}
             required
             className="block rounded-lg border border-slate-300 p-2"
           />
@@ -55,14 +62,14 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
           <span className="font-medium">Time zone</span>
           <input
             name="timezone"
-            defaultValue={settings.timezone}
+            defaultValue={typeof zone === "string" && zone ? zone : settings.timezone}
             required
             className="block w-full rounded-lg border border-slate-300 p-2"
           />
           <span className="text-sm text-slate-500">For example Asia/Kolkata or Europe/London.</span>
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" name="paused" defaultChecked={settings.paused} />
+          <input type="checkbox" name="paused" defaultChecked={typeof error === "string" ? paused === "1" : settings.paused} />
           <span>Pause reminders</span>
         </label>
         <SubmitButton pending="Saving…" className={button}>

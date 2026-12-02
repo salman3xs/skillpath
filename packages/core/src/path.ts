@@ -13,7 +13,7 @@ import {
   userTargets,
 } from "@skillpath/db";
 import { isUnderWay, levelRank } from "@skillpath/research";
-import { and, asc, count, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { requireId, UserError } from "./errors";
 import { rebuildQueue, researchAhead } from "./queue-state";
 import { startResearch, type StartDeps } from "./research";
@@ -183,9 +183,14 @@ export async function getTargetView(
     .orderBy(asc(userPathSkills.position));
   const recommended = await db.select().from(roleSkills).where(eq(roleSkills.roleId, role.id));
   const held = await db.select().from(userSkills).where(eq(userSkills.userId, userId));
-  const topicCounts = path.length
+  const topicRows = path.length
     ? await db
-        .select({ skillId: subtopics.skillId, n: count() })
+        .select({
+          id: subtopics.id,
+          skillId: subtopics.skillId,
+          name: subtopics.name,
+          level: subtopics.level,
+        })
         .from(subtopics)
         .where(
           and(
@@ -196,8 +201,27 @@ export async function getTargetView(
             eq(subtopics.status, "active"),
           ),
         )
-        .groupBy(subtopics.skillId)
+        .orderBy(asc(subtopics.orderIndex))
     : [];
+  const learnedIds = new Set(
+    topicRows.length
+      ? (
+          await db
+            .select({ id: userSubtopicProgress.subtopicId })
+            .from(userSubtopicProgress)
+            .where(
+              and(
+                eq(userSubtopicProgress.userId, userId),
+                isNotNull(userSubtopicProgress.learnedAt),
+                inArray(
+                  userSubtopicProgress.subtopicId,
+                  topicRows.map((t) => t.id),
+                ),
+              ),
+            )
+        ).map((r) => r.id)
+      : [],
+  );
   // The statistics shown come from the latest finished research.
   const relevantPosts = done?.jdsRelevant ?? 0;
 
@@ -235,7 +259,10 @@ export async function getTargetView(
         reason: advice?.reason ?? null,
         requiredLevel: advice?.requiredLevel ?? null,
         userLevel: held.find((h) => h.skillId === row.skillId)?.level ?? null,
-        topics: topicCounts.find((t) => t.skillId === row.skillId)?.n ?? 0,
+        topics: topicRows.filter((t) => t.skillId === row.skillId).length,
+        subtopics: topicRows
+          .filter((t) => t.skillId === row.skillId)
+          .map((t) => ({ name: t.name, level: t.level, learned: learnedIds.has(t.id) })),
       };
     }),
   };

@@ -1,22 +1,33 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { siteDescription, siteName, siteTagline, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SkillPath",
-  description: "Five minutes a day towards the role you want.",
+  metadataBase: siteUrl(),
+  title: { default: `${siteName}: ${siteTagline}`, template: `%s | ${siteName}` },
+  description: siteDescription,
+  applicationName: siteName,
+  openGraph: {
+    type: "website",
+    siteName,
+    title: `${siteName}: ${siteTagline}`,
+    description: siteDescription,
+  },
+  twitter: { card: "summary_large_image" },
+  alternates: { canonical: "/" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#4f46e5",
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-white text-slate-900 antialiased">
-        <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 px-6 py-10">
-          {children}
-        </main>
-      </body>
+      <body className="min-h-screen text-slate-900 antialiased">{children}</body>
     </html>
   );
 }

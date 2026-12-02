@@ -142,7 +142,7 @@ export async function researchSkill(
     : "There are too few job postings, so use general knowledge. Leave the posting numbers empty.";
   const reply = await deps.llm.complete({
     system,
-    prompt: `Skill: ${skill.name}\nBreak it into ${MIN_SUBTOPICS + 3} to ${MAX_SUBTOPICS} subtopics, from beginner upwards, with the prerequisites between them.\n${evidenceText}`,
+    prompt: `Skill: ${skill.name}\nBreak it into ${MIN_SUBTOPICS + 3} to ${MAX_SUBTOPICS} subtopics, from beginner upwards, with the prerequisites between them.\nThe learners are in the country with ISO code ${run.country}. Where the skill depends on a country's laws, taxes, regulations or customs, base the subtopics on that country, not on the United States. Otherwise keep them general.\n${evidenceText}`,
     schema: drafted,
     model: "smart",
   });

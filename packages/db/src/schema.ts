@@ -444,6 +444,7 @@ export const pathItems = pgTable(
     plannedDate: date("planned_date").notNull(),
     reason: text("reason"),
     status: pathItemStatus("status").notNull().default("planned"),
+    completedAt: timestamptz("completed_at"),
   },
   (t) => [index().on(t.userId, t.plannedDate), index().on(t.status, t.plannedDate)],
 );

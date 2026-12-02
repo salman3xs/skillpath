@@ -17,7 +17,7 @@ import { notFound, redirect } from "next/navigation";
 import { AutoRefresh, SubmitButton } from "@/lib/client";
 import { startDeps } from "@/lib/deps";
 import { requireUser } from "@/lib/session";
-import { button, ErrorNote, field, quietButton } from "@/lib/ui";
+import { Bar, button, card, Chip, ErrorNote, field, quietButton, Tick } from "@/lib/ui";
 
 async function act(form: FormData) {
   "use server";
@@ -105,7 +105,8 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
   const kept = view.skills.filter((s) => s.status !== "removed");
   const removed = view.skills.filter((s) => s.status === "removed");
 
-  const small = "rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40";
+  const small =
+    "rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs transition hover:border-brand-500 hover:text-brand-700 active:scale-95 disabled:opacity-40";
   const control = (action: string, label: string, text: string, disabled = false) => (
     <SubmitButton
       name="action"
@@ -120,7 +121,10 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">{view.role}</h1>
+      <header className="animate-rise rounded-3xl bg-gradient-to-br from-brand-600 via-brand-500 to-violet-500 p-6 text-white shadow-lg shadow-brand-600/30">
+        <p className="text-xs uppercase tracking-wide text-brand-100">Your path to</p>
+        <h1 className="text-2xl font-semibold">{view.role}</h1>
+      </header>
       <ErrorNote message={error} />
       {typeof note === "string" && (
         <p role="status" className="text-sm text-green-800">
@@ -131,7 +135,7 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
       {view.state === "researching" && (
         <>
           <AutoRefresh />
-          <p role="status" className="rounded-lg bg-slate-100 p-4">
+          <p role="status" className={`${card} animate-pulse`}>
             {view.stage}…
             <br />
             <span className="text-sm text-slate-600">
@@ -168,44 +172,101 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
             <button type="submit" name="action" value="add" className="sr-only" tabIndex={-1}>
               Add
             </button>
-            <ol className="space-y-2">
-              {kept.map((skill, i) => (
-                <li key={skill.skillId} className="rounded-lg border border-slate-200 p-3">
-                  <p className="flex justify-between gap-2 font-medium">
-                    <span>
-                      {i + 1}. {skill.name}
+            <ol className="stagger relative space-y-4 pl-9 before:absolute before:bottom-4 before:left-[15px] before:top-3 before:w-0.5 before:rounded-full before:bg-gradient-to-b before:from-brand-500 before:via-brand-200 before:to-slate-200 before:content-['']">
+              {kept.map((skill, i) => {
+                const tone =
+                  skill.status === "done"
+                    ? "bg-leaf-500 text-white"
+                    : skill.status === "learning"
+                      ? "animate-glow bg-brand-600 text-white"
+                      : skill.status === "known"
+                        ? "bg-slate-400 text-white"
+                        : "border-2 border-brand-500 bg-white text-brand-700";
+                return (
+                  <li key={skill.skillId} className="relative">
+                    <span
+                      className={`absolute -left-9 top-3 flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold shadow-sm ${tone}`}
+                      aria-hidden="true"
+                    >
+                      {skill.status === "done" || skill.status === "known" ? (
+                        <Tick className="h-4 w-4" />
+                      ) : (
+                        i + 1
+                      )}
                     </span>
-                    {statusLabel[skill.status] && (
-                      <span className="text-sm font-normal text-green-800">
-                        {statusLabel[skill.status]}
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-sm text-slate-600">{why(skill, view)}</p>
-                  <p className="text-xs text-slate-500">
-                    {skill.requiredLevel && `Needs ${skill.requiredLevel}. `}
-                    {skill.userLevel && `You: ${skill.userLevel}. `}
-                    {skill.topics > 0 && `${skill.topics} topics.`}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {control(`up:${skill.skillId}`, `Move ${skill.name} up`, "↑", i === 0)}
-                    {control(
-                      `down:${skill.skillId}`,
-                      `Move ${skill.name} down`,
-                      "↓",
-                      i === kept.length - 1,
-                    )}
-                    {skill.status === "known"
-                      ? control(`queued:${skill.skillId}`, `Learn ${skill.name}`, "Learn it")
-                      : control(
-                          `known:${skill.skillId}`,
-                          `I know ${skill.name}`,
-                          "I know this",
+                    <div className={`${card} space-y-2 p-4`}>
+                      <p className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                        <span>
+                          {i + 1}. {skill.name}
+                        </span>
+                        {statusLabel[skill.status] && (
+                          <Chip tone={skill.status === "learning" ? "brand" : "leaf"}>
+                            {statusLabel[skill.status]}
+                          </Chip>
                         )}
-                    {control(`removed:${skill.skillId}`, `Remove ${skill.name}`, "Remove")}
-                  </div>
-                </li>
-              ))}
+                      </p>
+                      {skill.share !== null && (
+                        <div className="space-y-1">
+                          <Bar value={Math.round(skill.share * 100)} max={100} />
+                          <p className="text-xs text-slate-500">
+                            Asked in {Math.round(skill.share * 100)}% of recent job posts
+                          </p>
+                        </div>
+                      )}
+                      <p className="text-sm text-slate-600">{why(skill, view)}</p>
+                      <p className="flex flex-wrap gap-1.5 text-xs">
+                        {skill.requiredLevel && <Chip tone="sun">Needs {skill.requiredLevel}</Chip>}
+                        {skill.userLevel && <Chip tone="leaf">You: {skill.userLevel}</Chip>}
+                        {skill.topics > 0 && (
+                          <Chip>
+                            {skill.subtopics.filter((t) => t.learned).length}/{skill.topics} topics
+                          </Chip>
+                        )}
+                      </p>
+                      {skill.subtopics.length > 0 && (
+                        <details className="group text-sm">
+                          <summary className="cursor-pointer select-none text-brand-700 transition hover:text-brand-600">
+                            See the {skill.subtopics.length} topics
+                          </summary>
+                          <ul className="mt-2 space-y-1.5 border-l-2 border-brand-100 pl-4">
+                            {skill.subtopics.map((topic) => (
+                              <li key={topic.name} className="relative flex items-center gap-2">
+                                <span className="absolute -left-4 h-0.5 w-3 bg-brand-100" />
+                                <span
+                                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${topic.learned ? "bg-leaf-500 text-white" : "border border-slate-300"}`}
+                                >
+                                  {topic.learned && <Tick className="h-3 w-3" />}
+                                </span>
+                                <span className={topic.learned ? "text-slate-500" : ""}>
+                                  {topic.name}
+                                </span>
+                                <span className="ml-auto text-xs text-slate-400">{topic.level}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {control(`up:${skill.skillId}`, `Move ${skill.name} up`, "↑", i === 0)}
+                        {control(
+                          `down:${skill.skillId}`,
+                          `Move ${skill.name} down`,
+                          "↓",
+                          i === kept.length - 1,
+                        )}
+                        {skill.status === "known"
+                          ? control(`queued:${skill.skillId}`, `Learn ${skill.name}`, "Learn it")
+                          : control(
+                              `known:${skill.skillId}`,
+                              `I know ${skill.name}`,
+                              "I know this",
+                            )}
+                        {control(`removed:${skill.skillId}`, `Remove ${skill.name}`, "Remove")}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
 
             {removed.length > 0 && (

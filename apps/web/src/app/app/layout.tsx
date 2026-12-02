@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { auth, signOut } from "@/lib/auth";
+import { NavLinks } from "@/lib/nav";
+import { Shell } from "@/lib/ui";
 
 async function leave() {
   "use server";
@@ -13,21 +14,19 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   if (!session?.user) redirect("/signin");
 
   return (
-    <>
-      <nav className="flex items-center gap-4 border-b border-slate-200 pb-3 text-sm">
-        <Link href="/app" className="font-semibold">
-          Today
-        </Link>
-        <Link href="/app/roles">Roles</Link>
-        <Link href="/app/skills">My skills</Link>
-        <Link href="/app/settings">Reminders</Link>
+    <Shell>
+      <nav className="sticky top-3 z-10 flex flex-wrap items-center gap-1 rounded-full border border-white/70 bg-white/80 p-1.5 text-sm shadow-sm backdrop-blur">
+        <NavLinks />
         <form action={leave} className="ml-auto">
-          <button type="submit" className="text-slate-600 underline">
+          <button
+            type="submit"
+            className="rounded-full px-3 py-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+          >
             Sign out
           </button>
         </form>
       </nav>
       {children}
-    </>
+    </Shell>
   );
 }

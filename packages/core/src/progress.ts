@@ -13,7 +13,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { requireId, UserError } from "./errors";
 import { listTargets, pathProgress, refreshPlan } from "./path";
 import { remaining } from "./planner";
-import { loadPlan, rebuildQueue, researchAhead } from "./queue-state";
+import { localDate, loadPlan, rebuildQueue, researchAhead } from "./queue-state";
 import type { StartDeps } from "./research";
 
 /** Days after learning on which a topic is reviewed. */
@@ -113,7 +113,7 @@ export async function completeItem(deps: StartDeps, userId: string, itemId: stri
         target: [userSubtopicProgress.userId, userSubtopicProgress.subtopicId],
         set: values,
       });
-    await tx.update(pathItems).set({ status: "completed" }).where(eq(pathItems.id, item.id));
+    await tx.update(pathItems).set({ status: "completed", completedAt: now }).where(eq(pathItems.id, item.id));
   });
   await updateSkillStatuses(db, userId, now);
   await refreshPlan(deps, userId);
@@ -171,12 +171,18 @@ export async function recordQuizRound(
 export async function getToday(deps: StartDeps, userId: string) {
   const { db } = deps;
   const now = deps.now?.() ?? new Date();
-  const { today, input } = await loadPlan(db, userId, now);
+  const { today, input, user } = await loadPlan(db, userId, now);
 
   // The queue is rebuilt on reading, so a new day or finished research shows at once.
   const { limited } = await researchAhead(deps, userId);
   const plan = await rebuildQueue(deps, userId);
   const targets = await listTargets(db, userId);
+  const finished = (
+    await db
+      .select({ at: pathItems.completedAt })
+      .from(pathItems)
+      .where(and(eq(pathItems.userId, userId), eq(pathItems.status, "completed")))
+  ).filter((row) => row.at);
 
   const items = await db
     .select({
@@ -225,6 +231,7 @@ export async function getToday(deps: StartDeps, userId: string) {
     due: items.filter((i) => i.date <= today),
     upcoming: items.filter((i) => i.date > today),
     learnedToday: input.learnedToday,
+    streak: countStreak(finished.map((f) => f.at!), today, user.timezone),
     /** Skills whose topics are still being drafted. */
     preparing: [...new Set(waitingNames.map((w) => w.name))],
     /** Today's research limit is reached, so some of them wait until tomorrow. */
@@ -238,4 +245,21 @@ export async function getToday(deps: StartDeps, userId: string) {
     })),
   };
 }
+/**
+ * Days in a row, ending today or yesterday, on which something was finished. A day with
+ * nothing yet today does not break a streak that ran up to yesterday.
+ */
+export function countStreak(finished: Date[], today: string, timezone: string): number {
+  const days = new Set(finished.map((time) => localDate(time, timezone)));
+  const step = (day: string, by: number) =>
+    new Date(Date.parse(`${day}T00:00:00Z`) + by * DAY).toISOString().slice(0, 10);
+  let day = days.has(today) ? today : step(today, -1);
+  let streak = 0;
+  while (days.has(day)) {
+    streak++;
+    day = step(day, -1);
+  }
+  return streak;
+}
+
 export type Today = Awaited<ReturnType<typeof getToday>>;

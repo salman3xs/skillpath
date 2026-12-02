@@ -85,6 +85,7 @@ export const targetView = z.object({
       requiredLevel: level.nullable(),
       userLevel: level.nullable(),
       topics: z.number(),
+      subtopics: z.array(z.object({ name: z.string(), level, learned: z.boolean() })),
     }),
   ),
 });
@@ -105,6 +106,8 @@ export const today = z.object({
   due: z.array(todayItem),
   upcoming: z.array(todayItem),
   learnedToday: z.boolean(),
+  /** Days in a row with something finished. */
+  streak: z.number(),
   preparing: z.array(z.string()),
   researchLimited: z.boolean(),
   progress: z.array(

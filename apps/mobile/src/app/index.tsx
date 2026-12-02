@@ -76,6 +76,11 @@ export default function TodayScreen() {
   return (
     <Screen>
       <ErrorText message={action.error ?? error} />
+      {today.streak > 0 && (
+        <Text style={styles.note}>
+          {today.streak} day{today.streak === 1 ? "" : "s"} in a row. Keep it going.
+        </Text>
+      )}
       {confirmed
         .filter((t) => t.checkDue)
         .map((t) => (
