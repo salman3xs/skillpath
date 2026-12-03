@@ -1,6 +1,24 @@
 /** Shapes of the resume, role and skill path endpoints. */
 import { z } from "zod";
 
+/** Skills that help in any job, offered on every path as optional extras. */
+export const everyJobSkills = [
+  "Workplace communication",
+  "Time management",
+  "Teamwork",
+  "Problem solving",
+  "Digital literacy",
+  "Data privacy and security",
+] as const;
+
+/** The headings the cards are shown under, in this order. */
+export const cardGroups = [
+  ["term", "Words to use"],
+  ["message", "Say it clearly"],
+  ["question", "Ask a colleague"],
+  ["ai", "Use AI for this"],
+] as const;
+
 export const level = z.enum(["beginner", "intermediate", "advanced"]);
 export const pathStatus = z.enum(["queued", "learning", "done", "known", "removed"]);
 
@@ -108,6 +126,8 @@ export const today = z.object({
   learnedToday: z.boolean(),
   /** Days in a row with something finished. */
   streak: z.number(),
+  week: z.object({ days: z.number(), goal: z.number(), topics: z.array(z.string()) }),
+  followUp: z.object({ itemId: z.string(), topic: z.string(), task: z.string() }).nullable(),
   preparing: z.array(z.string()),
   researchLimited: z.boolean(),
   progress: z.array(
@@ -171,6 +191,50 @@ export const lesson = z.object({
   body: z.string(),
   takeaway: z.string(),
   questions: z.array(lessonQuestion),
+  why: z.string().nullable(),
+  warmup: z
+    .object({
+      topic: z.string(),
+      question: z.string(),
+      options: z.array(z.string()),
+      correctIndex: z.number(),
+      explanation: z.string(),
+    })
+    .nullable(),
+  scenario: z.object({
+    situation: z.string(),
+    choices: z.array(z.object({ text: z.string(), outcome: z.string(), best: z.boolean() })),
+  }),
+  task: z.string(),
+  cards: z.array(
+    z.object({
+      kind: z.enum(["term", "message", "question", "ai"]),
+      front: z.string(),
+      meaning: z.string(),
+      example: z.string().optional(),
+      weak: z.string().optional(),
+      verify: z.array(z.string()).optional(),
+    }),
+  ),
+  interview: z.object({ question: z.string(), answer: z.string() }),
+  simpler: z.string(),
+  example: z.string(),
+  jobExample: z.object({ job: z.string(), text: z.string() }).nullable(),
+  ownWords: z.object({ text: z.string(), feedback: z.string() }).nullable(),
+  tried: z.boolean().nullable(),
+  helpful: z.boolean().nullable(),
+  reported: z.boolean(),
+  sharePath: z.string(),
+});
+
+export const triedBody = z.object({ tried: z.boolean() });
+export const coachBody = z.object({
+  kind: z.enum(["job", "own_words"]),
+  text: z.string().trim().min(1).max(1000),
+});
+export const feedbackBody = z.object({
+  helpful: z.boolean().optional(),
+  report: z.string().max(1000).optional(),
 });
 
 /** Question id to the chosen option, 0 to 3. */
@@ -197,11 +261,13 @@ export const settings = z.object({
   timezone: z.string(),
   paused: z.boolean(),
   devices: z.number(),
+  weeklyGoal: z.number(),
 });
 export const settingsBody = z.object({
   notifyTime: z.string().optional(),
   timezone: z.string().max(64).optional(),
   paused: z.boolean().optional(),
+  weeklyGoal: z.int().min(1).max(7).optional(),
 });
 export const tokenBody = z.object({
   token: z.string().min(10).max(4096),

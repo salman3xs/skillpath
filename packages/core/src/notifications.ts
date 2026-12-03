@@ -22,6 +22,7 @@ export interface NotificationSettings {
   timezone: string;
   paused: boolean;
   devices: number;
+  weeklyGoal: number;
 }
 
 const validZone = (zone: string) => {
@@ -45,13 +46,14 @@ export async function getSettings(db: Database, userId: string): Promise<Notific
     timezone: user.timezone,
     paused: user.notifyPausedAt !== null,
     devices: tokens.length,
+    weeklyGoal: user.weeklyGoal,
   };
 }
 
 export async function updateSettings(
   db: Database,
   userId: string,
-  change: { notifyTime?: string; timezone?: string; paused?: boolean },
+  change: { notifyTime?: string; timezone?: string; paused?: boolean; weeklyGoal?: number },
   now = new Date(),
 ) {
   const set: Partial<typeof users.$inferInsert> = {};
@@ -66,6 +68,12 @@ export async function updateSettings(
       throw new UserError("invalid_request", "That time zone is not recognised.");
     }
     set.timezone = change.timezone;
+  }
+  if (change.weeklyGoal !== undefined) {
+    if (!Number.isInteger(change.weeklyGoal) || change.weeklyGoal < 1 || change.weeklyGoal > 7) {
+      throw new UserError("invalid_request", "Choose a weekly goal from 1 to 7 days.");
+    }
+    set.weeklyGoal = change.weeklyGoal;
   }
   if (change.paused !== undefined) set.notifyPausedAt = change.paused ? now : null;
   if (Object.keys(set).length) await db.update(users).set(set).where(eq(users.id, userId));

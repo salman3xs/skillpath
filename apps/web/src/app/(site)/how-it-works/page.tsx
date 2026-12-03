@@ -93,7 +93,7 @@ export default function HowItWorksPage() {
       <section className="note flex flex-col gap-3 !p-6">
         <h2 className="subtitle">What to keep in mind</h2>
         <ul className="m-0 list-disc pl-6">
-          <li>Lessons are written by an AI model and are not individually fact-checked.</li>
+          <li>Lessons are written by an AI model. A second AI pass checks each one before it is shown, but no person does, so mistakes can slip through.</li>
           <li>Job posts show what employers ask for now, not a guarantee of being hired.</li>
           <li>Skill lists for roles with few public job posts are drafts.</li>
         </ul>

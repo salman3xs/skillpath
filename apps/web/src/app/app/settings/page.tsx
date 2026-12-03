@@ -16,6 +16,7 @@ async function save(form: FormData) {
       notifyTime: String(form.get("notifyTime")),
       timezone: String(form.get("timezone")).trim(),
       paused: form.get("paused") === "on",
+      weeklyGoal: Number(form.get("weeklyGoal")),
     });
   } catch (error) {
     if (!(error instanceof UserError)) throw error;
@@ -67,6 +68,16 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
             className="field block"
           />
           <span className="text-sm muted">For example Asia/Kolkata or Europe/London.</span>
+        </label>
+        <label className="block space-y-1">
+          <span className="font-semibold">Weekly goal</span>
+          <select name="weeklyGoal" defaultValue={settings.weeklyGoal} className="field field--auto block">
+            {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+              <option key={n} value={n}>
+                {n} day{n === 1 ? "" : "s"} a week
+              </option>
+            ))}
+          </select>
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" className="tick" name="paused" defaultChecked={typeof error === "string" ? paused === "1" : settings.paused} />

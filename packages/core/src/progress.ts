@@ -11,6 +11,7 @@ import {
 } from "@skillpath/db";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { requireId, UserError } from "./errors";
+import { pendingFollowUp } from "./extras";
 import { listTargets, pathProgress, refreshPlan } from "./path";
 import { remaining } from "./planner";
 import { localDate, loadPlan, rebuildQueue, researchAhead } from "./queue-state";
@@ -179,10 +180,20 @@ export async function getToday(deps: StartDeps, userId: string) {
   const targets = await listTargets(db, userId);
   const finished = (
     await db
-      .select({ at: pathItems.completedAt })
+      .select({ at: pathItems.completedAt, topic: subtopics.name })
       .from(pathItems)
+      .innerJoin(subtopics, eq(subtopics.id, pathItems.subtopicId))
       .where(and(eq(pathItems.userId, userId), eq(pathItems.status, "completed")))
   ).filter((row) => row.at);
+
+  // The last six days and today.
+  const weekStart = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * DAY).toISOString().slice(0, 10);
+  const thisWeek = finished.filter((f) => localDate(f.at!, user.timezone) >= weekStart);
+  const week = {
+    days: new Set(thisWeek.map((f) => localDate(f.at!, user.timezone))).size,
+    goal: user.weeklyGoal,
+    topics: [...new Set(thisWeek.map((f) => f.topic))],
+  };
 
   const items = await db
     .select({
@@ -232,6 +243,8 @@ export async function getToday(deps: StartDeps, userId: string) {
     upcoming: items.filter((i) => i.date > today),
     learnedToday: input.learnedToday,
     streak: countStreak(finished.map((f) => f.at!), today, user.timezone),
+    week,
+    followUp: await pendingFollowUp(db, userId, today, user.timezone),
     /** Skills whose topics are still being drafted. */
     preparing: [...new Set(waitingNames.map((w) => w.name))],
     /** Today's research limit is reached, so some of them wait until tomorrow. */
@@ -246,8 +259,9 @@ export async function getToday(deps: StartDeps, userId: string) {
   };
 }
 /**
- * Days in a row, ending today or yesterday, on which something was finished. A day with
- * nothing yet today does not break a streak that ran up to yesterday.
+ * Days with something finished, counted back from today. A day with nothing yet today does
+ * not break the streak, and one missed day in any seven is forgiven. Forgiven days are not
+ * counted.
  */
 export function countStreak(finished: Date[], today: string, timezone: string): number {
   const days = new Set(finished.map((time) => localDate(time, timezone)));
@@ -255,8 +269,16 @@ export function countStreak(finished: Date[], today: string, timezone: string): 
     new Date(Date.parse(`${day}T00:00:00Z`) + by * DAY).toISOString().slice(0, 10);
   let day = days.has(today) ? today : step(today, -1);
   let streak = 0;
-  while (days.has(day)) {
-    streak++;
+  let sinceFreeze = 7;
+  for (;;) {
+    if (days.has(day)) {
+      streak++;
+      sinceFreeze++;
+    } else {
+      // A freeze only bridges to an earlier finished day.
+      if (sinceFreeze < 7 || !days.has(step(day, -1))) break;
+      sinceFreeze = 0;
+    }
     day = step(day, -1);
   }
   return streak;

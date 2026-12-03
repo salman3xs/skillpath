@@ -168,7 +168,7 @@ export function createApiClient(baseUrl: string, fetchFn: typeof fetch = fetch) 
     },
     async saveSettings(
       token: string,
-      change: { notifyTime?: string; timezone?: string; paused?: boolean },
+      change: { notifyTime?: string; timezone?: string; paused?: boolean; weeklyGoal?: number },
     ) {
       await call("PUT", "/me/settings", { body: change, token });
     },
@@ -185,6 +185,16 @@ export function createApiClient(baseUrl: string, fetchFn: typeof fetch = fetch) 
       return quizResult.parse(
         await call("POST", `/path/items/${at(itemId)}/quiz`, { body: { answers }, token }),
       );
+    },
+    async markTried(token: string, itemId: string, tried: boolean) {
+      await call("POST", `/path/items/${at(itemId)}/tried`, { body: { tried }, token });
+    },
+    /** An example for the learner's job, or feedback on their own words. */
+    async coach(token: string, itemId: string, kind: "job" | "own_words", text: string) {
+      await call("POST", `/path/items/${at(itemId)}/coach`, { body: { kind, text }, token });
+    },
+    async rateLesson(token: string, itemId: string, change: { helpful?: boolean; report?: string }) {
+      await call("POST", `/path/items/${at(itemId)}/feedback`, { body: change, token });
     },
     async completeItem(token: string, itemId: string) {
       await call("POST", `/path/items/${at(itemId)}/complete`, { token });

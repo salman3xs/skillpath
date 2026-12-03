@@ -59,7 +59,7 @@ const faqs = [
   },
   {
     q: "Are the lessons checked by a person?",
-    a: "Lessons are written by an AI model and are not individually fact-checked. Treat them as a quick introduction and check anything important against an official source.",
+    a: "No. Lessons are written by an AI model and checked by a second AI pass, which catches some mistakes but not all. Treat them as a quick introduction and check anything important against an official source.",
   },
   {
     q: "Can I use it on my phone?",

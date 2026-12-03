@@ -1,4 +1,4 @@
-import { listJobSources, listResearchRuns, listTaxonomy, saveJobSource } from "@skillpath/core";
+import { listJobSources, listRejected, listReports, listResearchRuns, listTaxonomy, saveJobSource, withdrawLesson } from "@skillpath/core";
 import { getDb } from "@skillpath/db";
 import { plugins } from "@skillpath/distribution";
 import { AdminError, hideEntry, type Kind, mergeEntries } from "@skillpath/research";
@@ -29,6 +29,14 @@ async function tidy(form: FormData) {
   redirect("/admin");
 }
 
+async function withdraw(form: FormData) {
+  "use server";
+  await requireAdmin();
+  await withdrawLesson(getDb(), String(form.get("id")));
+  revalidatePath("/admin");
+  redirect("/admin");
+}
+
 async function toggleSource(form: FormData) {
   "use server";
   await requireAdmin();
@@ -50,17 +58,58 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   await requireAdmin();
   const { error } = await searchParams;
   const db = getDb();
-  const [skillList, roleList, runs, sources] = await Promise.all([
+  const [skillList, roleList, runs, sources, reports, rejected] = await Promise.all([
     listTaxonomy(db, "skill"),
     listTaxonomy(db, "role"),
     listResearchRuns(db, 20),
     listJobSources(db),
+    listReports(db),
+    listRejected(db),
   ]);
 
   return (
     <>
       <h1 className="title">Admin</h1>
       <ErrorNote message={error} />
+      <section className="space-y-2">
+        <h2 className="font-semibold">Lessons that failed the check</h2>
+        {rejected.length === 0 && <p className="muted">None.</p>}
+        <ul className="divide-y divide-(--color-edge) text-sm">
+          {rejected.map((r) => (
+            <li key={r.id} className="py-2">
+              <p className="font-semibold">{r.title}</p>
+              <ul>
+                {r.checks?.issues.map((i) => (
+                  <li key={i.where + i.problem}>
+                    {i.where}: {i.problem}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="space-y-2">
+        <h2 className="font-semibold">Reported mistakes</h2>
+        {reports.length === 0 && <p className="muted">No reports.</p>}
+        <ul className="divide-y divide-(--color-edge) text-sm">
+          {reports.map((r) => (
+            <li key={r.contentId + r.email} className="py-2">
+              <a href={`/share/${r.contentId}`}>{r.title}</a>
+              <p>{r.report}</p>
+              <p className="muted">{r.email}</p>
+              {r.status === "live" ? (
+                <form action={withdraw}>
+                  <input type="hidden" name="id" value={r.contentId} />
+                  <button className={quietButton}>Withdraw and rewrite</button>
+                </form>
+              ) : (
+                <p className="muted">Withdrawn</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
       {(
         [
           ["role", "Roles", roleList],

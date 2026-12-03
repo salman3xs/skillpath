@@ -78,6 +78,20 @@
       "when": 1796206991184,
       "tag": "0010_path_item_completed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796294542325,
+      "tag": "0011_lesson_extras",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796296595366,
+      "tag": "0012_lesson_checks",
+      "breakpoints": true
     }
   ]
 }

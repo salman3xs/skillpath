@@ -29,6 +29,36 @@ const embedding = (name: string) => vector(name, { dimensions: EMBEDDING_DIMENSI
 const textArray = (name: string) => text(name).array().notNull().default(sql`'{}'::text[]`);
 const uuidArray = (name: string) => uuid(name).array().notNull().default(sql`'{}'::uuid[]`);
 
+/** One card under a lesson. What `front`, `meaning` and `example` hold depends on the kind. */
+export interface LessonCard {
+  kind: "term" | "message" | "question" | "ai";
+  front: string;
+  meaning: string;
+  example?: string;
+  /** For an AI card: how to tell whether the answer is right. */
+  verify?: string[];
+  /** For a message card: the vague version. */
+  weak?: string;
+}
+
+/** The parts of a lesson beyond its text, written with it and shared by every learner. */
+export interface LessonExtras {
+  scenario: { situation: string; choices: { text: string; outcome: string; best: boolean }[] };
+  task: string;
+  cards: LessonCard[];
+  interview: { question: string; answer: string };
+  simpler: string;
+  example: string;
+}
+
+export interface LessonChecks {
+  issues: { where: string; problem: string; severity: "serious" | "minor" }[];
+  /** Quiz questions removed because a second reader did not agree with the key. */
+  droppedQuestions: number;
+  droppedCards?: number;
+  rewritten: boolean;
+}
+
 // Enums
 
 export const userRole = pgEnum("user_role", ["user", "admin"]);
@@ -95,6 +125,8 @@ export const users = pgTable("users", {
   dailyMinutes: integer("daily_minutes").notNull().default(5),
   notifyPausedAt: timestamptz("notify_paused_at"),
   ignoredStreak: integer("ignored_streak").notNull().default(0),
+  /** Days a week the learner aims to finish something. */
+  weeklyGoal: integer("weekly_goal").notNull().default(5),
   createdAt: createdAt(),
 });
 
@@ -445,6 +477,16 @@ export const pathItems = pgTable(
     reason: text("reason"),
     status: pathItemStatus("status").notNull().default("planned"),
     completedAt: timestamptz("completed_at"),
+    /** The learner's answer to "did you try it?" about the lesson's task. */
+    tried: boolean("tried"),
+    ownWords: text("own_words"),
+    ownWordsFeedback: text("own_words_feedback"),
+    /** An example written for the learner's own job. */
+    jobTitle: text("job_title"),
+    jobExample: text("job_example"),
+    /** Model calls made for this learner on this item, and when the last one was. */
+    coachCalls: integer("coach_calls").notNull().default(0),
+    coachedAt: timestamptz("coached_at"),
   },
   (t) => [index().on(t.userId, t.plannedDate), index().on(t.status, t.plannedDate)],
 );
@@ -460,6 +502,9 @@ export const contentItems = pgTable(
     title: text("title").notNull(),
     body: text("body").notNull(),
     takeaway: text("takeaway").notNull(),
+    extras: jsonb("extras").$type<LessonExtras>(),
+    /** What the automatic check found. A lesson that failed it stays a draft. */
+    checks: jsonb("checks").$type<LessonChecks>(),
     sources: jsonb("sources").$type<{ url: string; title: string }[]>(),
     variantNo: integer("variant_no").notNull(),
     generatedBy: text("generated_by").notNull(),
@@ -471,6 +516,22 @@ export const contentItems = pgTable(
     viewCount: integer("view_count").notNull().default(0),
   },
   (t) => [unique().on(t.subtopicId, t.level, t.variantNo)],
+);
+
+/** A learner's rating of a lesson and any mistake they reported. */
+export const lessonFeedback = pgTable(
+  "lesson_feedback",
+  {
+    userId: userId(),
+    contentItemId: uuid("content_item_id")
+      .notNull()
+      .references(() => contentItems.id, { onDelete: "cascade" }),
+    helpful: boolean("helpful"),
+    report: text("report"),
+    reportedAt: timestamptz("reported_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.contentItemId] })],
 );
 
 export const quizQuestions = pgTable(

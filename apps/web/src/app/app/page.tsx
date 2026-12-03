@@ -1,4 +1,4 @@
-import { getLesson, getToday, resumeState, startCheck, UserError } from "@skillpath/core";
+import { getLesson, getToday, markTried, resumeState, startCheck, UserError } from "@skillpath/core";
 import { getDb } from "@skillpath/db";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
@@ -15,7 +15,12 @@ async function act(form: FormData) {
   try {
     const deps = await startDeps();
     const check = form.get("check");
-    if (check) {
+    const tried = form.get("tried");
+    if (tried) {
+      const [itemId = "", answer] = String(tried).split(":");
+      await markTried(deps, user.id, itemId, answer === "yes");
+      next = "/app";
+    } else if (check) {
       next = `/app/checks/${(await startCheck(deps, user.id, String(check))).id}`;
     } else {
       // Writes the lesson if this is the first time anyone opens the topic.
@@ -103,6 +108,22 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
       </header>
       <ErrorNote message={error} />
 
+      {today.followUp && (
+        <form action={act} className="note flex flex-col items-start gap-3 !p-5">
+          <h2 className="subtitle">Did you try it?</h2>
+          <p>{today.followUp.task}</p>
+          <p className="muted">From &ldquo;{today.followUp.topic}&rdquo;</p>
+          <div className="flex gap-3 pb-1">
+            <SubmitButton name="tried" value={`${today.followUp.itemId}:yes`} className={quietButton}>
+              Yes
+            </SubmitButton>
+            <SubmitButton name="tried" value={`${today.followUp.itemId}:no`} className={quietButton}>
+              Not yet
+            </SubmitButton>
+          </div>
+        </form>
+      )}
+
       {confirmed
         .filter((t) => t.checkDue)
         .map((t) => (
@@ -128,7 +149,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
           <p>{item.description}</p>
           <form action={act} className="pb-1">
             <input type="hidden" name="item" value={item.id} />
-            <SubmitButton pending="Preparing your lesson… (up to a minute)" className={button}>
+            <SubmitButton pending="Preparing your lesson… (a few minutes the first time)" className={button}>
               {item.kind === "review" ? "Start review" : "Start lesson"}
             </SubmitButton>
           </form>
@@ -177,6 +198,23 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
           </ol>
         </section>
       )}
+
+      <section className={`${card} flex flex-col gap-3`}>
+        <h2 className="subtitle">Your week</h2>
+        <p>
+          {today.week.days} of {today.week.goal} days in the last seven.
+          {today.week.days >= today.week.goal ? " Weekly goal reached." : ""}
+        </p>
+        <Bar value={today.week.days} max={today.week.goal} />
+        {today.week.topics.length > 0 && (
+          <ul className="m-0 list-disc pl-6">
+            {today.week.topics.map((topic) => (
+              <li key={topic}>{topic}</li>
+            ))}
+          </ul>
+        )}
+        <p className="muted">One missed day in seven does not break your streak.</p>
+      </section>
 
       <section className="flex flex-col gap-4">
         <h2 className="subtitle">Your paths</h2>

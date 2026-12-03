@@ -67,7 +67,7 @@ export interface JdSource {
 
 /** How much research may still be started today. */
 export interface UsageGate {
-  canRun(kind: "research" | "generation"): Promise<boolean>;
+  canRun(kind: "research" | "generation" | "coach"): Promise<boolean>;
 }
 
 export interface PushMessage {

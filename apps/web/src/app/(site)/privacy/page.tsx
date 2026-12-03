@@ -13,6 +13,7 @@ const sections: { title: string; points: string[] }[] = [
       "Your email address, to sign you in.",
       "The skills found in your resume, with the levels you confirmed, and the roles you chose.",
       "Your progress: which topics you learned, your quiz results and when each is due for review.",
+      "What you type into a lesson: your own explanation, your job title, whether you tried the task, your rating and any mistake you report. The site's admin can read reports, with your email address.",
       "Your reminder time, time zone and, if you turn reminders on, a device token from Firebase Cloud Messaging.",
     ],
   },
@@ -26,7 +27,13 @@ const sections: { title: string; points: string[] }[] = [
   {
     title: "AI model",
     points: [
-      "Resume text, role names and skill names are sent to Google's Gemini service to read the resume and write lessons. What Google does with that data depends on the plan the operator of this site uses.",
+      "Resume text, role names and skill names are sent to Google's Gemini service to read the resume and write lessons. If you ask for feedback on your own words or an example for your job, that text is sent too. What Google does with that data depends on the plan the operator of this site uses.",
+    ],
+  },
+  {
+    title: "Sharing",
+    points: [
+      "A shared link shows the lesson's title, skill and main point to anyone who has it. It does not name you.",
     ],
   },
   {

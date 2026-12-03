@@ -12,6 +12,7 @@ export default function SettingsScreen() {
   const [time, setTime] = useState("");
   const [zone, setZone] = useState("");
   const [paused, setPaused] = useState(false);
+  const [goal, setGoal] = useState(5);
   const [note, setNote] = useState<string | null>(null);
   const action = useAction();
 
@@ -20,6 +21,7 @@ export default function SettingsScreen() {
     setTime(data.notifyTime);
     setZone(data.timezone);
     setPaused(data.paused);
+    setGoal(data.weeklyGoal);
   }, [data]);
 
   if (!data) {
@@ -42,6 +44,19 @@ export default function SettingsScreen() {
       <TextInput value={time} onChangeText={setTime} style={styles.input} autoCapitalize="none" />
       <Text style={styles.strong}>Time zone</Text>
       <TextInput value={zone} onChangeText={setZone} style={styles.input} autoCapitalize="none" />
+      <Text style={styles.strong}>Weekly goal: days a week</Text>
+      <View style={styles.row}>
+        {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+          <Button
+            key={n}
+            small
+            secondary={goal !== n}
+            title={String(n)}
+            label={`${n} days a week`}
+            onPress={() => setGoal(n)}
+          />
+        ))}
+      </View>
       <View style={styles.row}>
         <Switch value={paused} onValueChange={setPaused} accessibilityLabel="Pause reminders" />
         <Text style={styles.text}>Pause reminders</Text>
@@ -51,7 +66,7 @@ export default function SettingsScreen() {
         disabled={action.busy}
         onPress={() =>
           void action.run(async (t) => {
-            await api.saveSettings(t, { notifyTime: time, timezone: zone, paused });
+            await api.saveSettings(t, { notifyTime: time, timezone: zone, paused, weeklyGoal: goal });
             setNote("Saved.");
             await reload();
           })

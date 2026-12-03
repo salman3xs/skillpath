@@ -1,3 +1,4 @@
+import { everyJobSkills } from "@skillpath/api-contract";
 import {
   addPastedJd,
   confirmTarget,
@@ -104,6 +105,8 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
   const options = typeof choices === "string" ? choices.split("|").slice(0, 5) : [];
   const kept = view.skills.filter((s) => s.status !== "removed");
   const removed = view.skills.filter((s) => s.status === "removed");
+  const onPath = new Set(view.skills.map((s) => s.name.toLowerCase()));
+  const extras = everyJobSkills.filter((name) => !onPath.has(name.toLowerCase()));
 
   const control = (action: string, label: string, text: string, disabled = false) => (
     <SubmitButton
@@ -265,6 +268,28 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
                   ))}
                 </ul>
               </details>
+            )}
+
+            {extras.length > 0 && (
+              <div className="flex flex-col gap-3">
+                <h2 className="subtitle">Useful in every job</h2>
+                <p className="muted">
+                  Optional. An added skill goes to the end of your path; move it up to start sooner.
+                </p>
+                <div className="flex flex-wrap gap-3 pb-2">
+                  {extras.map((name) => (
+                    <SubmitButton
+                      key={name}
+                      name="choice"
+                      value={name}
+                      pending="Adding…"
+                      className={quietButton}
+                    >
+                      {name}
+                    </SubmitButton>
+                  ))}
+                </div>
+              </div>
             )}
 
             <div className="space-y-2">

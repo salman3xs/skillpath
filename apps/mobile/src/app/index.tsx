@@ -81,6 +81,30 @@ export default function TodayScreen() {
           {today.streak} day{today.streak === 1 ? "" : "s"} in a row. Keep it going.
         </Text>
       )}
+      {today.followUp && (
+        <View style={styles.card}>
+          <Text style={styles.heading}>Did you try it?</Text>
+          <Text style={styles.text}>{today.followUp.task}</Text>
+          <Text style={styles.note}>From “{today.followUp.topic}”</Text>
+          <View style={styles.row}>
+            {[true, false].map((tried) => (
+              <Button
+                key={String(tried)}
+                small
+                secondary
+                title={tried ? "Yes" : "Not yet"}
+                disabled={action.busy}
+                onPress={() =>
+                  void action.run(async (token) => {
+                    await api.markTried(token, today.followUp!.itemId, tried);
+                    await reload();
+                  })
+                }
+              />
+            ))}
+          </View>
+        </View>
+      )}
       {confirmed
         .filter((t) => t.checkDue)
         .map((t) => (
@@ -135,6 +159,20 @@ export default function TodayScreen() {
           {item.date.slice(8)}/{item.date.slice(5, 7)}  {item.topic}
         </Text>
       ))}
+
+      <View style={styles.card}>
+        <Text style={styles.heading}>Your week</Text>
+        <Text style={styles.text}>
+          {today.week.days} of {today.week.goal} days in the last seven.
+          {today.week.days >= today.week.goal ? " Weekly goal reached." : ""}
+        </Text>
+        {today.week.topics.map((topic) => (
+          <Text key={topic} style={styles.note}>
+            - {topic}
+          </Text>
+        ))}
+        <Text style={styles.note}>One missed day in seven does not break your streak.</Text>
+      </View>
 
       <Text style={styles.strong}>Your paths</Text>
       {today.progress.map((p) => (

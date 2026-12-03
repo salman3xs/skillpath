@@ -1,4 +1,4 @@
-import type { TargetView } from "@skillpath/api-contract";
+import { everyJobSkills, type TargetView } from "@skillpath/api-contract";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
@@ -178,6 +178,26 @@ export default function TargetScreen() {
               }
             />
           ))}
+
+          <Text style={styles.heading}>Useful in every job</Text>
+          <Text style={styles.note}>
+            Optional. An added skill goes to the end of your path; move it up to start sooner.
+          </Text>
+          <View style={styles.row}>
+            {everyJobSkills
+              .filter((n) => !view.skills.some((s) => s.name.toLowerCase() === n.toLowerCase()))
+              .map((name) => (
+                <Button
+                  key={name}
+                  small
+                  secondary
+                  title={name}
+                  label={`Add ${name}`}
+                  disabled={action.busy}
+                  onPress={() => void add(name)}
+                />
+              ))}
+          </View>
 
           <Input
             accessibilityLabel="Add a skill"

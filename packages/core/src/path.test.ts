@@ -197,21 +197,57 @@ describe("editing and learning", () => {
     await expect(completeItem(deps(), userId, first.upcoming[0]!.id)).rejects.toThrow("later day");
 
     // The lesson is written once, and the answers stay hidden until the quiz is done.
-    const llm = createFakeLlm(() => ({
+    const written = {
       title: "GST basics",
       body: "Goods and services tax is collected at each step of a sale. ".repeat(6),
       takeaway: "Tax is charged at every step.",
-      questions: Array.from({ length: 5 }, (_, n) => ({
+      scenario: {
+        situation: "A customer asks about tax.",
+        choices: [
+          { text: "Explain it", outcome: "Good.", best: true },
+          { text: "Guess", outcome: "Bad.", best: false },
+          { text: "Ignore", outcome: "Worse.", best: false },
+        ],
+      },
+      task: "Find a bill and read its tax line.",
+      cards: [
+        {
+          kind: "term",
+          front: "GSTIN",
+          meaning: "The registration number of a business.",
+          example: "Please send your GSTIN.",
+        },
+      ],
+      interview: { question: "What is GST?", answer: "A tax on supply." },
+      simpler: "Tax at each sale.",
+      example: "A bakery.",
+      questions: Array.from({ length: 6 }, (_, n) => ({
         question: `Question ${n + 1}?`,
         options: ["Right", "Wrong A", "Wrong B", "Wrong C"],
         correctIndex: 0,
         explanation: "Because.",
       })),
-    }));
+    };
+    // The checker agrees with the key except on the last question.
+    const llm = createFakeLlm(({ prompt }) => {
+      if (prompt.startsWith("Answer each question")) {
+        const asked: { index: number; options: string[] }[] = JSON.parse(prompt.split("\n").at(-1)!);
+        return {
+          answers: asked.map((q) => ({
+            index: q.index,
+            answer: q.options.indexOf("Right"),
+            clear: q.index < 5,
+          })),
+          matches: [{ meaning: 0, term: "GSTIN" }],
+        };
+      }
+      return prompt.startsWith("Topic:") ? { issues: [] } : written;
+    });
     const lessonDeps = { ...deps(), llm };
     const lesson = await getLesson(lessonDeps, userId, first.due[0]!.id);
     await getLesson(lessonDeps, userId, first.due[0]!.id);
-    expect(llm.calls).toHaveLength(1);
+    // Written once: one call to write and two to check.
+    expect(llm.calls).toHaveLength(3);
     expect(lesson.done).toBe(false);
     expect(lesson.questions).toHaveLength(4);
     expect(lesson.questions[0]).not.toHaveProperty("correctIndex");
