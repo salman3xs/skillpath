@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { api } from "../lib/api";
 import { useAction, useLoad } from "../lib/hooks";
-import { Button, ErrorText, Input, Screen, styles } from "../lib/ui";
+import { Button, colors, ErrorText, Input, Screen, styles } from "../lib/ui";
 
 type Skill = MySkills["skills"][number];
 const nextLevel = (current: Level) =>
@@ -22,7 +22,7 @@ export default function SkillsScreen() {
     return (
       <Screen>
         <ErrorText message={error} />
-        {!error && <ActivityIndicator size="large" />}
+        {!error && <ActivityIndicator size="large" color={colors.mintDeep} />}
       </Screen>
     );
   }

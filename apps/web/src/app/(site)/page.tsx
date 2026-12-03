@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { absolute, siteDescription, siteName, siteTagline } from "@/lib/site";
 import { listPublicRoles } from "@/lib/public-roles";
-import { card, Chip, Tick } from "@/lib/ui";
+import { Tick } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -14,22 +14,18 @@ export const metadata: Metadata = {
 
 const steps = [
   {
-    icon: "📄",
     title: "Upload your resume",
     text: "We read it to see the skills you already have. You check the list and fix anything we got wrong.",
   },
   {
-    icon: "🎯",
     title: "Choose the role you want",
     text: "Type a job title or pick a suggestion. Sales, HR, accounting, operations, teaching and more.",
   },
   {
-    icon: "🔍",
     title: "See what employers ask for",
     text: "We read current job posts for that role and list the skills that come up most. You can reorder, remove or add your own.",
   },
   {
-    icon: "🌱",
     title: "Learn one topic a day",
     text: "A short lesson and a quick quiz, about five minutes. Topics you already know are skipped, and we bring them back for review later.",
   },
@@ -71,43 +67,32 @@ const faqs = [
   },
 ];
 
+/** One lesson as the app shows it, built from card stock. A sample, not live data. */
 function Preview() {
   return (
-    <div className="relative mx-auto w-full max-w-sm">
-      <div className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-brand-200 via-violet-100 to-leaf-50 opacity-80 blur-2xl" />
-      <div className="animate-sway rounded-3xl border border-white bg-white p-5 shadow-2xl shadow-brand-600/20">
-        <div className="mb-3 flex items-center justify-between text-xs">
-          <Chip tone="brand">New today</Chip>
-          <span className="inline-flex items-center gap-1 rounded-full bg-sun-50 px-2.5 py-0.5 font-medium text-amber-700">
-            <span className="animate-flame inline-block">🔥</span> 6 days
-          </span>
-        </div>
-        <p className="text-xs text-slate-500">Excel · beginner</p>
-        <p className="text-lg font-semibold">Sorting and filtering a list</p>
-        <p className="mt-1 text-sm text-slate-600">
-          Put a long list in order and show only the rows you need.
-        </p>
-        <div className="mt-4 space-y-2">
+    <figure className="m-0 w-full max-w-md justify-self-center">
+      <div className="card rotate-1 !p-6">
+        <p className="muted">Excel, beginner</p>
+        <p className="subtitle mt-1 font-semibold">Sorting and filtering a list</p>
+        <p className="mt-2">Put a long list in order and show only the rows you need.</p>
+        <div className="mt-5 flex flex-col gap-3">
           {["Sort by a column", "Filter by a value", "Do both together"].map((option, i) => (
             <p
               key={option}
-              className={`rounded-xl border px-3 py-2 text-sm ${i === 1 ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}
+              className={`choice ${i === 1 ? "choice--right" : ""} !cursor-default items-center justify-between`}
             >
               {option}
+              {i === 1 && <Tick />}
             </p>
           ))}
         </div>
-        <p className="mt-4 h-2 overflow-hidden rounded-full bg-slate-200">
-          <span className="grow-bar block h-full w-2/3 rounded-full bg-gradient-to-r from-brand-500 to-violet-400" />
+        <p className="mt-5 flex flex-wrap justify-between gap-2 font-semibold">
+          <span>3 of 4 right</span>
+          <mark>6 days in a row</mark>
         </p>
       </div>
-      <p className="animate-pop absolute -bottom-4 -left-3 flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-sm shadow-lg [animation-delay:0.5s]">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-leaf-500 text-white">
-          <Tick className="h-4 w-4" />
-        </span>
-        3 of 4 right
-      </p>
-    </div>
+      <figcaption className="muted mt-4 text-center">A sample lesson</figcaption>
+    </figure>
   );
 }
 
@@ -146,127 +131,95 @@ export default async function LandingPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }}
       />
 
-      <section className="mx-auto grid max-w-6xl items-center gap-12 overflow-x-clip px-4 py-14 sm:px-6 md:grid-cols-2 md:py-20">
-        <div className="stagger space-y-6">
-          <Chip tone="brand">For people in every kind of job</Chip>
-          <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-            Learn the skills your next job{" "}
-            <span className="bg-gradient-to-r from-brand-600 to-violet-500 bg-clip-text text-transparent">
-              actually asks for
-            </span>
-          </h1>
-          <p className="max-w-lg text-lg text-slate-600">
+      <section className="wrap grid items-center gap-12 py-12 md:min-h-[calc(100svh-68px)] md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="enter flex min-w-0 flex-col gap-6">
+          <h1 className="!text-(length:--text-display-s)">Learn the skills your next job actually asks for</h1>
+          <p className="lead">
             Upload your resume, pick the role you want, and get one short lesson a day on the
             skills that current job posts ask for. Five minutes. No jargon.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/app"
-              className="rounded-xl bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-3 font-medium text-white shadow-lg shadow-brand-600/30 transition hover:-translate-y-0.5 active:scale-95"
-            >
+          <div className="flex flex-wrap gap-4 pb-2">
+            <Link href="/app" className="btn btn--primary">
               Get started
             </Link>
-            <Link
-              href="/how-it-works"
-              className="rounded-xl border border-slate-300 bg-white px-6 py-3 font-medium text-slate-700 transition hover:border-brand-500 hover:text-brand-700"
-            >
+            <Link href="/how-it-works" className="btn">
               See how it works
             </Link>
           </div>
+          <p className="muted">For people in every kind of job.</p>
         </div>
         <Preview />
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6" aria-labelledby="how">
-        <h2 id="how" className="text-center text-3xl font-bold">
-          From resume to daily habit in four steps
-        </h2>
-        <ol className="stagger mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((step, i) => (
-            <li key={step.title} className={`${card} relative space-y-2`}>
-              <span className="absolute right-4 top-3 text-4xl font-bold text-brand-100">
-                {i + 1}
-              </span>
-              <span className="text-3xl" aria-hidden="true">
-                {step.icon}
-              </span>
-              <h3 className="font-semibold">{step.title}</h3>
-              <p className="text-sm text-slate-600">{step.text}</p>
-            </li>
-          ))}
-        </ol>
+      <section className="torn" aria-labelledby="how">
+        <div className="wrap grid gap-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <h2 id="how">From resume to daily habit in four steps</h2>
+          <ol className="stem !gap-10">
+            {steps.map((step, i) => (
+              <li key={step.title}>
+                <span className={`node ${i === steps.length - 1 ? "node--now" : "node--done"}`} aria-hidden="true">
+                  <Tick className="h-4 w-4" />
+                </span>
+                <h3>{step.title}</h3>
+                <p className="mt-2">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6" aria-labelledby="why">
-        <h2 id="why" className="text-center text-3xl font-bold">
-          Made to fit around a busy life
-        </h2>
-        <div className="stagger mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="wrap py-24" aria-labelledby="why">
+        <h2 id="why">Made to fit around a busy life</h2>
+        <dl className="mt-12 grid gap-x-16 md:grid-cols-2">
           {features.map(([title, text]) => (
-            <div key={title} className={`${card} space-y-2 transition hover:-translate-y-1 hover:shadow-md`}>
-              <h3 className="font-semibold text-brand-700">{title}</h3>
-              <p className="text-sm text-slate-600">{text}</p>
+            <div key={title} className="border-t border-(--color-edge) py-6">
+              <dt>
+                <h3 className="subtitle">{title}</h3>
+              </dt>
+              <dd className="mt-2 ml-0">{text}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </section>
 
       {roles.length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6" aria-labelledby="roles">
-          <h2 id="roles" className="text-center text-3xl font-bold">
-            See what these roles ask for
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-center text-slate-600">
-            Each list below comes from recent job posts for the role.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            {roles.map((role) => (
-              <Link
-                key={role.slug}
-                href={`/roles/${role.slug}`}
-                className="rounded-full border border-brand-200 bg-white px-4 py-2 text-sm font-medium text-brand-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-brand-50"
-              >
-                {role.name}
+        <section className="torn torn--pear" aria-labelledby="roles">
+          <div className="wrap flex flex-col gap-8">
+            <h2 id="roles">See what these roles ask for</h2>
+            <p className="lead">Each list below comes from recent job posts for the role.</p>
+            <div className="flex flex-wrap gap-4">
+              {roles.map((role) => (
+                <Link key={role.slug} href={`/roles/${role.slug}`} className="btn">
+                  {role.name}
+                </Link>
+              ))}
+            </div>
+            <p>
+              <Link href="/roles" className="bar-link !px-0 !text-base underline">
+                All roles
               </Link>
-            ))}
+            </p>
           </div>
-          <p className="mt-6 text-center">
-            <Link href="/roles" className="text-sm font-medium text-brand-700 underline">
-              All roles
-            </Link>
-          </p>
         </section>
       )}
 
-      <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6" aria-labelledby="faq">
-        <h2 id="faq" className="text-center text-3xl font-bold">
+      <section className="wrap wrap--read py-24" aria-labelledby="faq">
+        <h2 id="faq" className="mb-8">
           Questions
         </h2>
-        <div className="mt-8 space-y-3">
-          {faqs.map((f) => (
-            <details key={f.q} className={`${card} group p-4`}>
-              <summary className="cursor-pointer list-none font-medium marker:hidden">
-                <span className="flex items-center justify-between gap-3">
-                  {f.q}
-                  <span className="text-brand-500 transition group-open:rotate-45">＋</span>
-                </span>
-              </summary>
-              <p className="mt-3 text-slate-600">{f.a}</p>
-            </details>
-          ))}
-        </div>
+        {faqs.map((f) => (
+          <details key={f.q} className="faq">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-20 pt-6 sm:px-6">
-        <div className="rounded-3xl bg-gradient-to-br from-brand-600 via-brand-500 to-violet-500 px-6 py-12 text-center text-white shadow-xl shadow-brand-600/30">
-          <h2 className="text-3xl font-bold">Start with your resume today</h2>
-          <p className="mx-auto mt-3 max-w-md text-brand-100">
-            Your first lesson is ready in a few minutes.
-          </p>
-          <Link
-            href="/app"
-            className="mt-6 inline-block rounded-xl bg-white px-6 py-3 font-medium text-brand-700 shadow-lg transition hover:-translate-y-0.5 active:scale-95"
-          >
+      <section className="torn">
+        <div className="wrap flex flex-col items-start gap-6">
+          <h2>Start with your resume today</h2>
+          <p className="lead">Your first lesson is ready in a few minutes.</p>
+          <Link href="/app" className="btn btn--primary">
             Get started
           </Link>
         </div>

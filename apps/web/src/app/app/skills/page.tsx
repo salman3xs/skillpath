@@ -78,15 +78,15 @@ export default async function SkillsPage({ searchParams }: PageProps<"/app/skill
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Your skills</h1>
-      <p className="text-slate-600">
+      <h1 className="title">Your skills</h1>
+      <p className="muted !text-base">
         {read || !state.confirmed
           ? "This is what we found in your resume. Untick anything wrong, set your level, add what is missing, then confirm."
           : "Change a level, untick a skill or add one, then confirm."}
       </p>
       <ErrorNote message={error} />
       {typeof added === "string" && (
-        <p role="status" className="text-sm text-green-800">
+        <p role="status" className="note note--good">
           Added {added}.
         </p>
       )}
@@ -96,18 +96,18 @@ export default async function SkillsPage({ searchParams }: PageProps<"/app/skill
         action={save}
         className="space-y-5"
       >
-        <ul className="divide-y divide-slate-200">
+        <ul className="divide-y divide-(--color-edge)">
           {held.map((skill) => (
             <li key={skill.skillId} className="flex items-center gap-3 py-2">
-              <label className="flex flex-1 items-center gap-2">
-                <input type="checkbox" name="keep" value={skill.skillId} defaultChecked />
+              <label className="flex min-h-11 flex-1 items-center gap-3">
+                <input type="checkbox" name="keep" value={skill.skillId} defaultChecked className="tick" />
                 {skill.name}
               </label>
               <select
                 name={`level:${skill.skillId}`}
                 aria-label={`Level for ${skill.name}`}
                 defaultValue={skill.level}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm"
+                className="field field--auto text-sm"
               >
                 {LEVELS.map((l) => (
                   <option key={l} value={l}>
@@ -145,7 +145,7 @@ export default async function SkillsPage({ searchParams }: PageProps<"/app/skill
           Confirm my skills
         </SubmitButton>
       </form>
-      <Link href="/app/resume" className="text-center text-sm underline">
+      <Link href="/app/resume" className="inline-flex min-h-11 items-center justify-center text-sm">
         Upload a newer resume
       </Link>
     </>

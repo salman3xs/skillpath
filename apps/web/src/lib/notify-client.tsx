@@ -16,7 +16,7 @@ export function EnableNotifications({
 
   if (!config || !vapidKey) {
     return (
-      <p className="text-sm text-slate-600">
+      <p className="muted">
         Browser reminders are not set up on this server. The Firebase settings are missing.
       </p>
     );
@@ -57,7 +57,7 @@ export function EnableNotifications({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col items-start gap-2">
       <button type="button" onClick={enable} disabled={busy} className={quietButton}>
         {busy ? "Turning on…" : "Turn on reminders in this browser"}
       </button>

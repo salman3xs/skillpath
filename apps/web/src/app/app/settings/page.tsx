@@ -39,37 +39,37 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Reminders</h1>
-      <p className="text-slate-600">
+      <h1 className="title">Reminders</h1>
+      <p className="muted !text-base">
         One reminder a day, when you have a lesson waiting. {settings.devices} device
         {settings.devices === 1 ? "" : "s"} will receive it.
       </p>
       <ErrorNote message={typeof error === "string" ? error : undefined} />
-      {saved && <p role="status" className="rounded-lg bg-green-50 p-3 text-green-900">Saved.</p>}
+      {saved && <p role="status" className="note note--good">Saved.</p>}
 
-      <form action={save} className="max-w-sm space-y-4">
+      <form action={save} className="card space-y-5">
         <label className="block space-y-1">
-          <span className="font-medium">Time</span>
+          <span className="font-semibold">Time</span>
           <input
             type="time"
             name="notifyTime"
             defaultValue={typeof time === "string" && time ? time : settings.notifyTime}
             required
-            className="block rounded-lg border border-slate-300 p-2"
+            className="field field--auto block"
           />
         </label>
         <label className="block space-y-1">
-          <span className="font-medium">Time zone</span>
+          <span className="font-semibold">Time zone</span>
           <input
             name="timezone"
             defaultValue={typeof zone === "string" && zone ? zone : settings.timezone}
             required
-            className="block w-full rounded-lg border border-slate-300 p-2"
+            className="field block"
           />
-          <span className="text-sm text-slate-500">For example Asia/Kolkata or Europe/London.</span>
+          <span className="text-sm muted">For example Asia/Kolkata or Europe/London.</span>
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" name="paused" defaultChecked={typeof error === "string" ? paused === "1" : settings.paused} />
+          <input type="checkbox" className="tick" name="paused" defaultChecked={typeof error === "string" ? paused === "1" : settings.paused} />
           <span>Pause reminders</span>
         </label>
         <SubmitButton pending="Saving…" className={button}>

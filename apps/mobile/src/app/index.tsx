@@ -3,7 +3,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { api } from "../lib/api";
 import { useAction, useLoad } from "../lib/hooks";
 import { useSession } from "../lib/session";
-import { Button, ErrorText, Screen, styles } from "../lib/ui";
+import { Button, colors, ErrorText, Screen, styles } from "../lib/ui";
 
 async function load(token: string) {
   const mine = await api.mySkills(token);
@@ -29,7 +29,7 @@ export default function TodayScreen() {
         {error ? (
           <Button title="Try again" onPress={() => void reload()} />
         ) : (
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color={colors.mintDeep} />
         )}
         {footer}
       </Screen>
@@ -101,11 +101,11 @@ export default function TodayScreen() {
         ))}
 
       {today.due.map((item) => (
-        <View key={item.id} style={styles.card}>
-          <Text style={styles.note}>
-            {item.kind === "review" ? "Review" : "New today"} · {item.skill} · {item.level}
-          </Text>
+        <View key={item.id} style={[styles.card, item.kind === "review" && styles.review]}>
           <Text style={styles.heading}>{item.topic}</Text>
+          <Text style={styles.note}>
+            {item.kind === "review" ? "Review" : "New today"} in {item.skill}, {item.level} level
+          </Text>
           <Text style={styles.text}>{item.description}</Text>
           <Button
             title={item.kind === "review" ? "Start review" : "Start lesson"}
@@ -132,7 +132,7 @@ export default function TodayScreen() {
       {today.upcoming.length > 0 && <Text style={styles.strong}>Up next</Text>}
       {today.upcoming.map((item) => (
         <Text key={item.id} style={styles.text}>
-          {item.date.slice(8)}/{item.date.slice(5, 7)} · {item.topic}
+          {item.date.slice(8)}/{item.date.slice(5, 7)}  {item.topic}
         </Text>
       ))}
 
@@ -140,7 +140,7 @@ export default function TodayScreen() {
       {today.progress.map((p) => (
         <Button
           key={p.targetId}
-          title={`${p.role} · ${p.learned} of ${p.total} topics`}
+          title={`${p.role}: ${p.learned} of ${p.total} topics`}
           secondary
           onPress={() => router.push(`/target/${p.targetId}`)}
         />

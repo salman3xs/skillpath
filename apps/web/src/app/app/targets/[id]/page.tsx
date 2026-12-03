@@ -17,7 +17,7 @@ import { notFound, redirect } from "next/navigation";
 import { AutoRefresh, SubmitButton } from "@/lib/client";
 import { startDeps } from "@/lib/deps";
 import { requireUser } from "@/lib/session";
-import { Bar, button, card, Chip, ErrorNote, field, quietButton, Tick } from "@/lib/ui";
+import { Bar, button, card, ErrorNote, field, quietButton, Tick } from "@/lib/ui";
 
 async function act(form: FormData) {
   "use server";
@@ -105,15 +105,13 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
   const kept = view.skills.filter((s) => s.status !== "removed");
   const removed = view.skills.filter((s) => s.status === "removed");
 
-  const small =
-    "rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs transition hover:border-brand-500 hover:text-brand-700 active:scale-95 disabled:opacity-40";
   const control = (action: string, label: string, text: string, disabled = false) => (
     <SubmitButton
       name="action"
       value={action}
       aria-label={label}
       disabled={disabled}
-      className={small}
+      className="btn btn--small !min-w-11"
     >
       {text}
     </SubmitButton>
@@ -121,13 +119,12 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
 
   return (
     <>
-      <header className="animate-rise rounded-3xl bg-gradient-to-br from-brand-600 via-brand-500 to-violet-500 p-6 text-white shadow-lg shadow-brand-600/30">
-        <p className="text-xs uppercase tracking-wide text-brand-100">Your path to</p>
-        <h1 className="text-2xl font-semibold">{view.role}</h1>
+      <header className="enter">
+        <h1 className="title">Your path to {view.role}</h1>
       </header>
       <ErrorNote message={error} />
       {typeof note === "string" && (
-        <p role="status" className="text-sm text-green-800">
+        <p role="status" className="note note--good">
           {note.slice(0, 200)}
         </p>
       )}
@@ -135,10 +132,10 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
       {view.state === "researching" && (
         <>
           <AutoRefresh />
-          <p role="status" className={`${card} animate-pulse`}>
+          <p role="status" className="note">
             {view.stage}…
             <br />
-            <span className="text-sm text-slate-600">
+            <span className="muted">
               We are reading current job posts. This usually takes under a minute.
             </span>
           </p>
@@ -157,7 +154,7 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
 
       {view.state === "ready" && (
         <>
-          <p className="text-slate-600">
+          <p>
             {view.evidence === "jd"
               ? `Recommended from ${view.relevantPosts} recent job posts.`
               : "We found too few job posts for this role, so AI drafted this list. Treat it as a starting point."}{" "}
@@ -172,81 +169,68 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
             <button type="submit" name="action" value="add" className="sr-only" tabIndex={-1}>
               Add
             </button>
-            <ol className="stagger relative space-y-4 pl-9 before:absolute before:bottom-4 before:left-[15px] before:top-3 before:w-0.5 before:rounded-full before:bg-gradient-to-b before:from-brand-500 before:via-brand-200 before:to-slate-200 before:content-['']">
+            <ol className="stem">
               {kept.map((skill, i) => {
                 const tone =
                   skill.status === "done"
-                    ? "bg-leaf-500 text-white"
+                    ? "node--done"
                     : skill.status === "learning"
-                      ? "animate-glow bg-brand-600 text-white"
+                      ? "node--now"
                       : skill.status === "known"
-                        ? "bg-slate-400 text-white"
-                        : "border-2 border-brand-500 bg-white text-brand-700";
+                        ? "node--known"
+                        : "";
                 return (
-                  <li key={skill.skillId} className="relative">
-                    <span
-                      className={`absolute -left-9 top-3 flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold shadow-sm ${tone}`}
-                      aria-hidden="true"
-                    >
+                  <li key={skill.skillId}>
+                    <span className={`node ${tone}`} aria-hidden="true">
                       {skill.status === "done" || skill.status === "known" ? (
                         <Tick className="h-4 w-4" />
                       ) : (
                         i + 1
                       )}
                     </span>
-                    <div className={`${card} space-y-2 p-4`}>
-                      <p className="flex flex-wrap items-center justify-between gap-2 font-semibold">
-                        <span>
-                          {i + 1}. {skill.name}
-                        </span>
-                        {statusLabel[skill.status] && (
-                          <Chip tone={skill.status === "learning" ? "brand" : "leaf"}>
-                            {statusLabel[skill.status]}
-                          </Chip>
-                        )}
+                    <div className={`${card} flex flex-col gap-3`}>
+                      <p className="subtitle font-semibold">
+                        {skill.name}
                       </p>
-                      {skill.share !== null && (
-                        <div className="space-y-1">
-                          <Bar value={Math.round(skill.share * 100)} max={100} />
-                          <p className="text-xs text-slate-500">
-                            Asked in {Math.round(skill.share * 100)}% of recent job posts
-                          </p>
-                        </div>
+                      {statusLabel[skill.status] && (
+                        <p className="font-semibold">
+                          <mark>{statusLabel[skill.status]}</mark>
+                        </p>
                       )}
-                      <p className="text-sm text-slate-600">{why(skill, view)}</p>
-                      <p className="flex flex-wrap gap-1.5 text-xs">
-                        {skill.requiredLevel && <Chip tone="sun">Needs {skill.requiredLevel}</Chip>}
-                        {skill.userLevel && <Chip tone="leaf">You: {skill.userLevel}</Chip>}
-                        {skill.topics > 0 && (
-                          <Chip>
-                            {skill.subtopics.filter((t) => t.learned).length}/{skill.topics} topics
-                          </Chip>
-                        )}
+                      {skill.share !== null && <Bar value={Math.round(skill.share * 100)} max={100} />}
+                      <p>{why(skill, view)}</p>
+                      <p className="muted">
+                        {[
+                          skill.requiredLevel && `Needs ${skill.requiredLevel}.`,
+                          skill.userLevel && `You: ${skill.userLevel}.`,
+                          skill.topics > 0 &&
+                            `${skill.subtopics.filter((t) => t.learned).length}/${skill.topics} topics.`,
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
                       </p>
                       {skill.subtopics.length > 0 && (
-                        <details className="group text-sm">
-                          <summary className="cursor-pointer select-none text-brand-700 transition hover:text-brand-600">
+                        <details>
+                          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-(--color-accent-2) select-none">
                             See the {skill.subtopics.length} topics
                           </summary>
-                          <ul className="mt-2 space-y-1.5 border-l-2 border-brand-100 pl-4">
+                          <ul className="mt-2 flex list-none flex-col gap-2 border-l-4 border-(--color-mint) pl-5 text-sm">
                             {skill.subtopics.map((topic) => (
                               <li key={topic.name} className="relative flex items-center gap-2">
-                                <span className="absolute -left-4 h-0.5 w-3 bg-brand-100" />
+                                <span className="absolute -left-5 h-1 w-4 bg-(--color-mint)" />
                                 <span
-                                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${topic.learned ? "bg-leaf-500 text-white" : "border border-slate-300"}`}
+                                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[50%_50%_50%_4px] ${topic.learned ? "bg-(--color-mint-deep) text-(--color-card)" : "border-2 border-(--color-mint-deep)"}`}
                                 >
                                   {topic.learned && <Tick className="h-3 w-3" />}
                                 </span>
-                                <span className={topic.learned ? "text-slate-500" : ""}>
-                                  {topic.name}
-                                </span>
-                                <span className="ml-auto text-xs text-slate-400">{topic.level}</span>
+                                <span>{topic.name}</span>
+                                <span className="muted ml-auto">{topic.level}</span>
                               </li>
                             ))}
                           </ul>
                         </details>
                       )}
-                      <div className="flex flex-wrap gap-2 pt-1">
+                      <p className="flex flex-wrap gap-2 pb-1">
                         {control(`up:${skill.skillId}`, `Move ${skill.name} up`, "↑", i === 0)}
                         {control(
                           `down:${skill.skillId}`,
@@ -262,7 +246,7 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
                               "I know this",
                             )}
                         {control(`removed:${skill.skillId}`, `Remove ${skill.name}`, "Remove")}
-                      </div>
+                      </p>
                     </div>
                   </li>
                 );
@@ -330,7 +314,7 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
                 Have a job description for this role? Paste it
               </label>
               <textarea id="jd" name="jd" rows={6} maxLength={20000} required className={field} />
-              <p className="text-xs text-slate-500">
+              <p className="muted">
                 Contact details are removed. The text is then used for everyone targeting this
                 role.
               </p>
@@ -344,7 +328,7 @@ export default async function TargetPage({ params, searchParams }: PageProps<"/a
 
       <form action={act}>
         <input type="hidden" name="target" value={view.id} />
-        <SubmitButton name="action" value="forget" className="text-sm text-slate-600 underline">
+        <SubmitButton name="action" value="forget" className="link-button">
           Stop targeting this role
         </SubmitButton>
       </form>

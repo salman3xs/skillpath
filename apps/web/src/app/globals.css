@@ -1,130 +1,109 @@
+/* Hallmark · shape: Narrative Workflow (public), app screen (signed in) · genre: playful · theme: Hum (deal 1/3, seed daily-five-minute-skill-learning-8934·7b899823·2026-12-03·r0) · redesign: full
+ * hero: Settled · nav: solid slab bar, wordmark and pill links · footer: one line and links · imagery: the product · signature: the learning path drawn as a growing stem
+ * axes: light/rounded-sans/chromatic-yellow · posture: full-palette · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, no earlier log to differ from; the stem replaces the stock three-step row */
 @import "tailwindcss";
+@import "./tokens.css" layer(base);
+@import "./base.css" layer(base);
 
-/* One small set of colours and motions for the whole app. */
-@theme {
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-leaf-50: #ecfdf5;
-  --color-leaf-500: #10b981;
-  --color-leaf-600: #059669;
-  --color-sun-50: #fffbeb;
-  --color-sun-500: #f59e0b;
-
-  --animate-rise: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-pop: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
-  --animate-glow: glow 2.2s ease-in-out infinite;
-  --animate-flame: flame 1.6s ease-in-out infinite;
-  --animate-draw: draw 0.6s 0.15s ease-out both;
-  --animate-sway: sway 3s ease-in-out infinite;
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @keyframes pop {
-    from {
-      opacity: 0;
-      transform: scale(0.6);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-  @keyframes glow {
-    0%,
-    100% {
-      box-shadow: 0 0 0 0 rgb(99 102 241 / 0.45);
-    }
-    50% {
-      box-shadow: 0 0 0 9px rgb(99 102 241 / 0);
-    }
-  }
-  @keyframes flame {
-    0%,
-    100% {
-      transform: scale(1) rotate(-3deg);
-    }
-    50% {
-      transform: scale(1.18) rotate(3deg);
-    }
-  }
-  @keyframes draw {
-    from {
-      stroke-dashoffset: 30;
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-  @keyframes sway {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-5px);
-    }
-  }
+:root {
+  /* Paper grain: generated, never a picture. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-body {
-  background:
-    radial-gradient(60rem 30rem at 100% -10%, var(--color-brand-100), transparent 60%),
-    radial-gradient(50rem 28rem at -10% 110%, var(--color-leaf-50), transparent 60%), #f8fafc;
-  background-attachment: fixed;
+@layer base {
+  body { background: var(--grain), var(--color-paper); font-weight: 500; line-height: 1.5; }
+  a { color: var(--color-accent-2); }
 }
 
-/* Children of a list arrive one after another. */
-.stagger > * {
-  animation: var(--animate-rise);
-}
-.stagger > *:nth-child(2) {
-  animation-delay: 0.07s;
-}
-.stagger > *:nth-child(3) {
-  animation-delay: 0.14s;
-}
-.stagger > *:nth-child(4) {
-  animation-delay: 0.21s;
-}
-.stagger > *:nth-child(5) {
-  animation-delay: 0.28s;
-}
-.stagger > *:nth-child(n + 6) {
-  animation-delay: 0.35s;
-}
+@layer components {
+  /* Controls: card stock that presses down. */
+  .btn { --edge: 5px; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 52px; padding-inline: var(--space-lg); border: 0; border-radius: var(--radius-stock); background: var(--grain), var(--color-card); color: var(--color-ink); font-weight: 600; text-align: center; text-decoration: none; white-space: nowrap; cursor: pointer; box-shadow: inset 0 0 0 1px var(--color-edge), 0 var(--edge) 0 0 var(--color-edge); transition: translate var(--dur-micro) var(--ease-snap), box-shadow var(--dur-micro) var(--ease-snap); }
+  .btn:hover { --edge: 7px; translate: 0 -2px; }
+  .btn:active { --edge: 1px; translate: 0 4px; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; translate: none; }
+  .btn--primary { background: var(--grain), var(--color-accent); color: var(--color-accent-ink); box-shadow: 0 var(--edge) 0 0 var(--color-accent-deep); transition-timing-function: var(--ease-spring); }
+  .btn--block { width: 100%; }
+  .btn--small { --edge: 3px; min-height: 44px; padding-inline: var(--space-md); font-size: var(--text-sm); border-radius: var(--radius-input); }
+  .btn--small:hover { --edge: 4px; translate: 0 -1px; }
+  .btn--small:active { --edge: 1px; translate: 0 2px; }
+  .link-button { min-height: 44px; border: 0; background: none; color: var(--color-muted); text-decoration: underline; cursor: pointer; }
+  .link-button:hover { color: var(--color-ink); }
 
-@keyframes grow-x {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-.grow-bar {
-  transform-origin: left;
-  animation: grow-x 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  .field { width: 100%; min-width: 0; min-height: 52px; padding: var(--space-xs) var(--space-md); border: 1px solid var(--color-muted); border-radius: var(--radius-input); background: var(--color-card); color: var(--color-ink); }
+  textarea.field { padding-block: var(--space-sm); }
+  .field--auto { width: auto; }
+  .tick { width: 20px; height: 20px; flex: none; accent-color: var(--color-mint-deep); }
+
+  /* One containment layer: a cut sheet. */
+  .card { padding: var(--space-lg); border-radius: var(--radius-card); background: var(--grain), var(--color-card); box-shadow: var(--shadow-card); }
+  .card--lift { display: block; color: inherit; text-decoration: none; transition: translate var(--dur-short) var(--ease-snap); }
+  .card--lift:hover { translate: 0 -3px; }
+  .card--review { background: var(--grain), var(--color-sugar); }
+
+  .muted { color: var(--color-muted); font-size: var(--text-sm); }
+  .note { padding: var(--space-sm) var(--space-md); border-radius: var(--radius-input); background: var(--color-paper-3); }
+  .note--error { background: color-mix(in oklab, var(--color-error) 12%, var(--color-card)); color: var(--color-ink); }
+  .note--good { background: color-mix(in oklab, var(--color-mint) 38%, var(--color-card)); color: var(--color-ink); }
+  mark { background: color-mix(in oklab, var(--color-accent) 55%, transparent); color: inherit; box-decoration-break: clone; padding-inline: var(--space-2xs); }
+
+  /* Headings for working screens: a fixed scale. */
+  .title { font-size: var(--text-2xl); }
+  .subtitle { font-size: var(--text-lg); line-height: 1.2; }
+
+  /* A strip of paper with a torn top and bottom edge. */
+  .torn { background: var(--grain), var(--color-paper-3); padding-block: var(--space-3xl); clip-path: polygon(0 12px, 6% 4px, 13% 11px, 21% 2px, 29% 9px, 38% 3px, 47% 12px, 55% 5px, 63% 10px, 72% 1px, 81% 9px, 90% 4px, 100% 11px, 100% calc(100% - 9px), 93% calc(100% - 2px), 84% calc(100% - 11px), 76% calc(100% - 3px), 67% calc(100% - 10px), 58% 100%, 49% calc(100% - 8px), 40% calc(100% - 2px), 31% calc(100% - 12px), 22% calc(100% - 4px), 14% calc(100% - 10px), 7% calc(100% - 1px), 0 calc(100% - 8px)); }
+  .torn--pear { background: var(--grain), var(--color-accent); color: var(--color-accent-ink); }
+  .torn--hill { background: var(--grain), var(--color-hill-2); }
+
+  /* Top bars. */
+  .bar { position: sticky; top: 0; z-index: var(--z-sticky-nav); background: var(--grain), var(--color-card); box-shadow: var(--shadow-card); }
+  .bar-link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: var(--space-sm); border-radius: var(--radius-pill); color: var(--color-ink); font-size: var(--text-sm); text-decoration: none; white-space: nowrap; }
+  .bar-link:hover { background: var(--color-paper-3); }
+  .bar-link[aria-current="page"] { background: var(--color-ink); color: var(--color-paper); }
+
+  @media (max-width: 420px) { nav[aria-label="App"] .bar-link { padding-inline: var(--space-xs); font-size: var(--text-xs); } }
+
+  .wrap { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: var(--gutter); }
+  .wrap--read { max-width: 820px; }
+  .shell { width: 100%; max-width: 640px; margin-inline: auto; display: flex; flex-direction: column; gap: var(--space-lg); padding: var(--space-lg) var(--space-md) var(--space-3xl); }
+
+  /* The learning path: a stem with a node per step. */
+  .stem { position: relative; display: flex; flex-direction: column; gap: var(--space-lg); padding-left: 52px; list-style: none; margin: 0; }
+  .stem::before { content: ""; position: absolute; left: 15px; top: var(--space-md); bottom: var(--space-md); width: 5px; border-radius: var(--radius-pill); background: var(--color-mint); }
+  .stem > li { position: relative; }
+  .node { position: absolute; left: -52px; top: var(--space-sm); display: flex; width: 35px; height: 35px; align-items: center; justify-content: center; border-radius: 50% 50% 50% 8px; background: var(--color-card); box-shadow: inset 0 0 0 3px var(--color-mint-deep); color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; }
+  .node--done { background: var(--color-mint-deep); color: var(--color-card); }
+  .node--now { background: var(--color-accent); box-shadow: inset 0 0 0 3px var(--color-accent-deep); }
+  .node--known { background: var(--color-paper-3); box-shadow: inset 0 0 0 3px var(--color-muted); }
+
+  .meter { height: 10px; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-paper-3); }
+  .meter > i { display: block; height: 100%; border-radius: inherit; background: var(--color-mint-deep); transform-origin: left; animation: grow-x 0.8s var(--ease-snap) both; }
+
+  /* A quiz answer: a card-stock tile. */
+  .choice { display: flex; align-items: flex-start; gap: var(--space-sm); min-height: 52px; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-stock); background: var(--color-card); box-shadow: inset 0 0 0 1px var(--color-edge), 0 3px 0 0 var(--color-edge); cursor: pointer; }
+  .choice:has(:checked) { background: color-mix(in oklab, var(--color-accent) 45%, var(--color-card)); box-shadow: inset 0 0 0 2px var(--color-accent-deep), 0 3px 0 0 var(--color-accent-deep); }
+  .choice--right, .choice--right:has(:checked) { background: color-mix(in oklab, var(--color-mint) 45%, var(--color-card)); box-shadow: inset 0 0 0 2px var(--color-mint-deep); }
+
+  /* Questions that open in place. */
+  .faq { border-bottom: 1px solid var(--color-edge); }
+  .faq > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 60px; font-size: var(--text-lg); font-weight: 600; cursor: pointer; list-style: none; }
+  .faq > summary::after { content: "+"; font-size: var(--text-2xl); color: var(--color-accent-2); transition: rotate var(--dur-short) var(--ease-snap); }
+  .faq[open] > summary::after { rotate: 45deg; }
+  .faq > p { padding-bottom: var(--space-lg); }
+
+  /* One small entrance for a screen. */
+  .enter { animation: rise var(--dur-long) var(--ease-out) both; }
+  .draw { stroke-dasharray: 30; animation: draw 0.6s 0.15s var(--ease-out) both; }
+  .spinner { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 3px solid var(--color-mint-deep); border-top-color: transparent; animation: spin 0.9s linear infinite; }
+
+  @keyframes rise { from { opacity: 0.01; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes draw { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-delay: 0s !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
+  .enter, .draw, .spinner, .meter > i { animation: none; }
+  .btn, .card--lift, .faq > summary::after { transition: none; }
 }

@@ -59,7 +59,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Admin</h1>
+      <h1 className="title">Admin</h1>
       <ErrorNote message={error} />
       {(
         [
@@ -71,11 +71,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           <h2 className="font-semibold">
             {title} (newest {entries.length})
           </h2>
-          <ul className="divide-y divide-slate-200 text-sm">
+          <ul className="divide-y divide-(--color-edge) text-sm">
             {entries.map((entry) => (
               <li key={entry.id} className="space-y-1 py-2">
                 <p>
-                  {entry.name} <span className="text-slate-500">· {entry.status}</span>
+                  {entry.name} <span className="muted">· {entry.status}</span>
                 </p>
                 {entry.status !== "hidden" && (
                   <form action={tidy} className="flex gap-2">
@@ -109,14 +109,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           {runs.map((run) => (
             <li key={run.id}>
               {run.query} · {run.status} · {run.jdsRelevant} posts
-              {run.error && <span className="text-red-700"> · {run.error}</span>}
+              {run.error && <span className="text-(--color-error)"> · {run.error}</span>}
             </li>
           ))}
         </ul>
       </section>
       <section className="space-y-2">
         <h2 className="font-semibold">Companies collected from</h2>
-        <ul className="divide-y divide-slate-200 text-sm">
+        <ul className="divide-y divide-(--color-edge) text-sm">
           {sources.map((source) => (
             <li key={source.id} className="flex items-center justify-between gap-2 py-2">
               <span>

@@ -22,11 +22,7 @@ export function NavLinks() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-full px-3 py-1.5 transition duration-200 ${
-              active
-                ? "bg-brand-600 text-white shadow-sm"
-                : "text-slate-600 hover:bg-brand-50 hover:text-brand-700"
-            }`}
+            className="bar-link"
           >
             {label}
           </Link>

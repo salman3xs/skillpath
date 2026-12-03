@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import { useAction, useLoad } from "../lib/hooks";
 import { enableReminders } from "../lib/notifications";
 import { useSession } from "../lib/session";
-import { Button, ErrorText, Screen, styles } from "../lib/ui";
+import { Button, colors, ErrorText, Screen, styles } from "../lib/ui";
 
 export default function SettingsScreen() {
   const { token } = useSession();
@@ -26,7 +26,7 @@ export default function SettingsScreen() {
     return (
       <Screen>
         <ErrorText message={error} />
-        {!error && <ActivityIndicator size="large" />}
+        {!error && <ActivityIndicator size="large" color={colors.mintDeep} />}
       </Screen>
     );
   }

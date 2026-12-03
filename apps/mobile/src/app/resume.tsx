@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ActivityIndicator, Switch, Text, View } from "react-native";
 import { api } from "../lib/api";
 import { useAction } from "../lib/hooks";
-import { Button, ErrorText, Screen, styles } from "../lib/ui";
+import { Button, colors, ErrorText, Screen, styles } from "../lib/ui";
 
 const TYPES = [
   "application/pdf",
@@ -75,7 +75,7 @@ export default function ResumeScreen() {
       </Text>
       {reading ? (
         <>
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color={colors.mintDeep} />
           <Text style={styles.text}>Reading your resume…</Text>
         </>
       ) : (

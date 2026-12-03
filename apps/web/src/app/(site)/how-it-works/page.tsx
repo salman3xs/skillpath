@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { absolute } from "@/lib/site";
-import { button, card } from "@/lib/ui";
 
 export const metadata: Metadata = {
   title: "How SkillPath works",
@@ -67,43 +66,44 @@ export default function HowItWorksPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 py-12 sm:px-6">
+    <div className="wrap wrap--read flex flex-col gap-16 py-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }}
       />
-      <header className="animate-rise space-y-3">
-        <h1 className="text-4xl font-bold tracking-tight">How SkillPath works</h1>
-        <p className="text-lg text-slate-600">
-          A plain description of what happens between your resume and your daily lesson.
-        </p>
+      <header className="enter flex flex-col gap-4">
+        <h1>How SkillPath works</h1>
+        <p className="lead">A plain description of what happens between your resume and your daily lesson.</p>
       </header>
 
-      <div className="stagger space-y-5">
+      <div className="stem !gap-10">
         {parts.map((part) => (
-          <section key={part.title} className={`${card} space-y-2`}>
-            <h2 className="text-xl font-semibold text-brand-700">{part.title}</h2>
+          <section key={part.title} className="relative flex flex-col gap-3">
+            <span className="node node--done !top-0" aria-hidden="true">
+              <span className="h-2 w-2 rounded-full bg-(--color-card)" />
+            </span>
+            <h2 className="title">{part.title}</h2>
             {part.body.map((paragraph) => (
-              <p key={paragraph} className="text-slate-700">
-                {paragraph}
-              </p>
+              <p key={paragraph}>{paragraph}</p>
             ))}
           </section>
         ))}
       </div>
 
-      <section className={`${card} space-y-2`}>
-        <h2 className="text-xl font-semibold">What to keep in mind</h2>
-        <ul className="list-disc space-y-1 pl-6 text-slate-700 marker:text-brand-500">
+      <section className="note flex flex-col gap-3 !p-6">
+        <h2 className="subtitle">What to keep in mind</h2>
+        <ul className="m-0 list-disc pl-6">
           <li>Lessons are written by an AI model and are not individually fact-checked.</li>
           <li>Job posts show what employers ask for now, not a guarantee of being hired.</li>
           <li>Skill lists for roles with few public job posts are drafts.</li>
         </ul>
       </section>
 
-      <Link href="/app" className={button}>
-        Get started
-      </Link>
+      <p>
+        <Link href="/app" className="btn btn--primary">
+          Get started
+        </Link>
+      </p>
     </div>
   );
 }

@@ -45,12 +45,12 @@ export default async function CheckPage({ params, searchParams }: PageProps<"/ap
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Market check</h1>
+      <h1 className="title">Market check</h1>
       <ErrorNote message={error} />
       {check.state === "researching" && (
         <>
           <AutoRefresh />
-          <p role="status" className="rounded-lg bg-slate-100 p-4">
+          <p role="status" className="note">
             {check.stage}…
           </p>
         </>
@@ -67,18 +67,18 @@ export default async function CheckPage({ params, searchParams }: PageProps<"/ap
       {check.state === "ready" && check.changes.length > 0 && !check.decided && (
         <form action={decide} className="space-y-4">
           <input type="hidden" name="check" value={check.id} />
-          <p className="text-slate-600">
+          <p className="muted !text-base">
             Recommended skills as per the current market. Tick the changes you want. Your
             progress is kept.
           </p>
           <ul className="space-y-2">
             {(check.changes as Change[]).map((change) => (
-              <li key={change.skillId} className="rounded-lg border border-slate-200 p-3">
+              <li key={change.skillId} className="card">
                 <label className="flex items-start gap-3">
-                  <input type="checkbox" name="accept" value={change.skillId} className="mt-1" />
+                  <input type="checkbox" name="accept" value={change.skillId} className="tick" />
                   <span>
                     <span className="font-medium">{change.name}</span>
-                    <span className="block text-sm text-slate-600">{describe(change)}</span>
+                    <span className="block text-sm muted !text-base">{describe(change)}</span>
                   </span>
                 </label>
               </li>
@@ -89,7 +89,7 @@ export default async function CheckPage({ params, searchParams }: PageProps<"/ap
           </SubmitButton>
         </form>
       )}
-      <Link href={back} className="text-center text-sm underline">
+      <Link href={back} className="inline-flex min-h-11 items-center justify-center text-sm">
         Back to my path
       </Link>
     </>

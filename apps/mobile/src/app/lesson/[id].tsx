@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { api } from "../../lib/api";
 import { useAction, useLoad } from "../../lib/hooks";
-import { Button, ErrorText, Screen, styles } from "../../lib/ui";
+import { Button, colors, ErrorText, Screen, styles } from "../../lib/ui";
 
 const paragraphs = (body: string) => body.split(/\n{2,}/).filter(Boolean);
 
@@ -21,7 +21,7 @@ export default function LessonScreen() {
         <ErrorText message={error} />
         {error ? <Button title="Try again" onPress={() => void reload()} /> : (
           <>
-            <ActivityIndicator size="large" />
+            <ActivityIndicator size="large" color={colors.mintDeep} />
             <Text style={styles.text}>Preparing your lesson. The first time takes up to a minute.</Text>
           </>
         )}
@@ -37,14 +37,14 @@ export default function LessonScreen() {
 
   return (
     <Screen>
-      <Text style={styles.note}>
-        {lesson.kind === "review" ? "Review" : "New today"} · {lesson.skill} · {lesson.level}
-      </Text>
       <Text style={styles.title}>{lesson.title}</Text>
+      <Text style={styles.note}>
+        {lesson.kind === "review" ? "Review" : "New today"} in {lesson.skill}, {lesson.level} level
+      </Text>
       {paragraphs(lesson.body).map((p) => (
         <Text key={p} style={styles.text}>{p}</Text>
       ))}
-      <View style={styles.card}>
+      <View style={[styles.card, styles.takeaway]}>
         <Text style={styles.text}>
           <Text style={styles.strong}>Remember: </Text>
           {lesson.takeaway}
@@ -74,9 +74,11 @@ export default function LessonScreen() {
                   accessibilityRole="radio"
                   accessibilityState={{ selected: chosen }}
                   onPress={() => setPicked((p) => ({ ...p, [q.id]: i }))}
+                  style={[styles.choice, chosen && styles.choicePicked, right && styles.choiceRight]}
                 >
-                  <Text style={[styles.text, chosen && { fontWeight: "700" }, right && { color: "#166534" }]}>
-                    {chosen ? "◉" : "○"} {option}
+                  <Text style={styles.text}>
+                    {option}
+                    {right ? " (right answer)" : ""}
                   </Text>
                 </Pressable>
               );

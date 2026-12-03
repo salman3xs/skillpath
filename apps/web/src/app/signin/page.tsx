@@ -43,14 +43,14 @@ export default async function SignInPage({
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Sign in</h1>
+      <h1 className="title">Sign in</h1>
       {error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-red-800">
+        <p role="alert" className="note note--error">
           {messages[error] ?? "We could not sign you in. Check your email address and try again."}
         </p>
       )}
-      <form action={requestLink} className="flex flex-col gap-3">
-        <label htmlFor="email" className="text-sm font-medium">
+      <form action={requestLink} className="card flex flex-col gap-4">
+        <label htmlFor="email" className="font-semibold">
           Email address
         </label>
         <input
@@ -59,16 +59,16 @@ export default async function SignInPage({
           type="email"
           autoComplete="email"
           required
-          className="rounded-lg border border-slate-300 px-4 py-3"
+          className="field"
         />
-        <button type="submit" className="rounded-lg bg-slate-900 px-4 py-3 text-white">
+        <button type="submit" className="btn btn--primary btn--block">
           Email me a sign-in link
         </button>
       </form>
       {plugins.authProviders.map(providerInfo).map((provider) => (
         <form key={provider.id} action={useProvider}>
           <input type="hidden" name="provider" value={provider.id} />
-          <button type="submit" className="w-full rounded-lg border border-slate-300 px-4 py-3">
+          <button type="submit" className="btn btn--block">
             Continue with {provider.name}
           </button>
         </form>

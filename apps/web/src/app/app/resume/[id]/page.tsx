@@ -18,7 +18,7 @@ export default async function ResumeProgressPage({ params }: PageProps<"/app/res
   if (resume.status === "failed") {
     return (
       <>
-        <h1 className="text-2xl font-semibold">We could not read that file</h1>
+        <h1 className="title">We could not read that file</h1>
         <ErrorNote message={resume.error ?? "Upload another file."} />
         <Link href="/app/resume" className={button}>
           Upload another file
@@ -29,8 +29,8 @@ export default async function ResumeProgressPage({ params }: PageProps<"/app/res
   return (
     <>
       <AutoRefresh />
-      <h1 className="text-2xl font-semibold">Reading your resume…</h1>
-      <p role="status" className="text-slate-600">
+      <h1 className="title">Reading your resume…</h1>
+      <p role="status" className="muted !text-base">
         This usually takes under a minute. You can stay on this page.
       </p>
     </>

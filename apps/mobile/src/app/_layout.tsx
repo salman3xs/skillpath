@@ -2,7 +2,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator } from "react-native";
 import { SessionProvider, useSession } from "../lib/session";
-import { Button, ErrorText, Screen } from "../lib/ui";
+import { Button, colors, ErrorText, Screen } from "../lib/ui";
 
 function Routes() {
   const { state, retry, signOut } = useSession();
@@ -10,7 +10,7 @@ function Routes() {
   if (state.status === "loading") {
     return (
       <Screen centered>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.mintDeep} />
       </Screen>
     );
   }
@@ -27,7 +27,14 @@ function Routes() {
 
   const signedIn = state.status === "signed-in";
   return (
-    <Stack screenOptions={{ headerShadowVisible: false }}>
+    <Stack
+      screenOptions={{
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: colors.card },
+        headerTintColor: colors.ink,
+        contentStyle: { backgroundColor: colors.paper },
+      }}
+    >
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="index" options={{ title: "Today" }} />
         <Stack.Screen name="resume" options={{ title: "Resume" }} />

@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { siteName, siteTagline } from "@/lib/site";
+import { imageColors, siteName, siteTagline } from "@/lib/site";
 
 export const alt = `${siteName}: ${siteTagline}`;
 export const size = { width: 1200, height: 630 };
@@ -16,8 +16,8 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: 80,
-          color: "white",
-          background: "linear-gradient(135deg, #4338ca 0%, #6366f1 55%, #8b5cf6 100%)",
+          color: imageColors.ink,
+          background: imageColors.pear,
         }}
       >
         <div style={{ fontSize: 40, opacity: 0.85, display: "flex" }}>{siteName}</div>

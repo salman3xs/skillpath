@@ -5,7 +5,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { api } from "../../lib/api";
 import { useAction, useLoad } from "../../lib/hooks";
 import { applyEdit, type Edit } from "../../lib/path-edit";
-import { Button, ErrorText, Input, Screen, styles } from "../../lib/ui";
+import { Button, colors, ErrorText, Input, Screen, styles } from "../../lib/ui";
 
 function why(skill: TargetView["skills"][number], view: TargetView) {
   if (skill.origin === "user") return "Added by you.";
@@ -32,7 +32,7 @@ export default function TargetScreen() {
     return (
       <Screen>
         <ErrorText message={error} />
-        {!error && <ActivityIndicator size="large" />}
+        {!error && <ActivityIndicator size="large" color={colors.mintDeep} />}
       </Screen>
     );
   }
@@ -62,7 +62,7 @@ export default function TargetScreen() {
 
       {view.state === "researching" && (
         <>
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color={colors.mintDeep} />
           <Text style={styles.text}>{view.stage}…</Text>
           <Text style={styles.note}>
             We are reading current job posts. This usually takes under a minute.
@@ -94,55 +94,76 @@ export default function TargetScreen() {
               : "We found too few job posts for this role, so AI drafted this list."}
           </Text>
           {kept.map((skill, i) => (
-            <View key={skill.skillId} style={styles.card}>
-              <Text style={styles.strong}>
-                {i + 1}. {skill.name}
-                {skill.status === "known" ? " · You know this" : ""}
-                {skill.status === "learning" ? " · Learning" : ""}
-                {skill.status === "done" ? " · Done" : ""}
-              </Text>
-              <Text style={styles.note}>{why(skill, view)}</Text>
-              <View style={styles.row}>
-                <Button
-                  small
-                  secondary
-                  title="↑"
-                  label={`Move ${skill.name} up`}
-                  disabled={action.busy || i === 0}
-                  onPress={() => change({ type: "move", skillId: skill.skillId, by: -1 })}
-                />
-                <Button
-                  small
-                  secondary
-                  title="↓"
-                  label={`Move ${skill.name} down`}
-                  disabled={action.busy || i === kept.length - 1}
-                  onPress={() => change({ type: "move", skillId: skill.skillId, by: 1 })}
-                />
-                <Button
-                  small
-                  secondary
-                  title={skill.status === "known" ? "Learn it" : "I know this"}
-                  label={`${skill.status === "known" ? "Learn" : "I know"} ${skill.name}`}
-                  disabled={action.busy}
-                  onPress={() =>
-                    change({
-                      type: "status",
-                      skillId: skill.skillId,
-                      status: skill.status === "known" ? "queued" : "known",
-                    })
-                  }
-                />
-                <Button
-                  small
-                  secondary
-                  title="Remove"
-                  label={`Remove ${skill.name}`}
-                  disabled={action.busy}
-                  onPress={() =>
-                    change({ type: "status", skillId: skill.skillId, status: "removed" })
-                  }
-                />
+            <View key={skill.skillId} style={styles.step}>
+              <View style={styles.rail}>
+                {i < kept.length - 1 && <View style={styles.stem} />}
+                <View
+                  style={[
+                    styles.node,
+                    skill.status === "done" && styles.nodeDone,
+                    skill.status === "learning" && styles.nodeNow,
+                    skill.status === "known" && styles.nodeKnown,
+                  ]}
+                >
+                  <Text style={[styles.nodeText, skill.status === "done" && styles.nodeTextDone]}>
+                    {i + 1}
+                  </Text>
+                </View>
+              </View>
+              <View style={[styles.card, styles.stepBody]}>
+                <Text style={styles.strong}>{skill.name}</Text>
+                {skill.status !== "queued" && (
+                  <Text style={styles.note}>
+                    {skill.status === "known"
+                      ? "You know this"
+                      : skill.status === "learning"
+                        ? "Learning"
+                        : "Done"}
+                  </Text>
+                )}
+                <Text style={styles.note}>{why(skill, view)}</Text>
+                <View style={styles.row}>
+                  <Button
+                    small
+                    secondary
+                    title="↑"
+                    label={`Move ${skill.name} up`}
+                    disabled={action.busy || i === 0}
+                    onPress={() => change({ type: "move", skillId: skill.skillId, by: -1 })}
+                  />
+                  <Button
+                    small
+                    secondary
+                    title="↓"
+                    label={`Move ${skill.name} down`}
+                    disabled={action.busy || i === kept.length - 1}
+                    onPress={() => change({ type: "move", skillId: skill.skillId, by: 1 })}
+                  />
+                  <Button
+                    small
+                    secondary
+                    title={skill.status === "known" ? "Learn it" : "I know this"}
+                    label={`${skill.status === "known" ? "Learn" : "I know"} ${skill.name}`}
+                    disabled={action.busy}
+                    onPress={() =>
+                      change({
+                        type: "status",
+                        skillId: skill.skillId,
+                        status: skill.status === "known" ? "queued" : "known",
+                      })
+                    }
+                  />
+                  <Button
+                    small
+                    secondary
+                    title="Remove"
+                    label={`Remove ${skill.name}`}
+                    disabled={action.busy}
+                    onPress={() =>
+                      change({ type: "status", skillId: skill.skillId, status: "removed" })
+                    }
+                  />
+                </View>
               </View>
             </View>
           ))}

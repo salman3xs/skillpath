@@ -21,3 +21,7 @@ uploads/
 
 # product specs describe the hosted service; they live in the private repository
 SkillPath*Spec*.md
+
+.hallmark/before*
+.hallmark/compare.html
+.hallmark/shots/

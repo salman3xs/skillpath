@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { AutoRefresh, SubmitButton } from "@/lib/client";
 import { lessonDeps, startDeps } from "@/lib/deps";
 import { requireUser } from "@/lib/session";
-import { Bar, button, card, Chip, ErrorNote, quietButton, Ring, Tick } from "@/lib/ui";
+import { Bar, button, card, ErrorNote, quietButton, Ring, Tick } from "@/lib/ui";
 
 async function act(form: FormData) {
   "use server";
@@ -57,12 +57,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
   if (confirmed.length === 0) {
     const draft = today.targets[0];
     return (
-      <section className={`${card} animate-rise space-y-4 text-center`}>
-        <p className="animate-sway text-5xl" aria-hidden="true">
-          🧭
-        </p>
-        <h1 className="text-2xl font-semibold">Where do you want to go?</h1>
-        <p className="text-slate-600">
+      <section className={`${card} enter flex flex-col gap-4`}>
+        <h1 className="title">Where do you want to go?</h1>
+        <p>
           {draft
             ? `Check the skills for ${draft.role} and confirm your path.`
             : "Choose the role you are working towards."}
@@ -79,10 +76,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
 
   return (
     <>
-      <header className="animate-rise flex items-center justify-between gap-4 rounded-3xl bg-gradient-to-br from-brand-600 via-brand-500 to-violet-500 p-6 text-white shadow-lg shadow-brand-600/30">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold">Today</h1>
-          <p className="text-sm text-brand-100">
+      <header className="enter flex items-center justify-between gap-4">
+        <div className="flex flex-col items-start gap-2">
+          <h1 className="title">Today</h1>
+          <p>
             {today.learnedToday
               ? "You did your five minutes. Nice work."
               : today.due.length > 0
@@ -90,19 +87,16 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
                 : "Your path is up to date."}
           </p>
           {today.streak > 0 && (
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-sm font-medium">
-              <span className="animate-flame inline-block" aria-hidden="true">
-                🔥
-              </span>
-              {today.streak} day{today.streak === 1 ? "" : "s"} in a row. Keep it going.
+            <p className="font-semibold">
+              <mark>
+                {today.streak} day{today.streak === 1 ? "" : "s"} in a row. Keep it going.
+              </mark>
             </p>
           )}
         </div>
         <div className="relative shrink-0">
-          <div className="rounded-full bg-white/90 p-1">
-            <Ring value={learned} max={total} label={`${learned} of ${total} topics learned`} />
-          </div>
-          <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-brand-700">
+          <Ring value={learned} max={total} label={`${learned} of ${total} topics learned`} />
+          <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold">
             {learned}/{total}
           </span>
         </div>
@@ -112,11 +106,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
       {confirmed
         .filter((t) => t.checkDue)
         .map((t) => (
-          <form
-            key={t.id}
-            action={act}
-            className="animate-rise space-y-2 rounded-2xl border border-amber-300 bg-sun-50 p-4"
-          >
+          <form key={t.id} action={act} className="note flex flex-col items-start gap-3">
             <p>Check whether the skills for {t.role} have changed?</p>
             <input type="hidden" name="check" value={t.id} />
             <SubmitButton pending="Starting…" className={quietButton}>
@@ -125,40 +115,31 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
           </form>
         ))}
 
-      <div className="stagger space-y-4">
-        {today.due.map((item) => (
-          <article
-            key={item.id}
-            className={`${card} space-y-3 border-l-4 ${item.kind === "review" ? "border-l-sun-500" : "border-l-brand-500"}`}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <Chip tone={item.kind === "review" ? "sun" : "brand"}>
-                {item.kind === "review" ? "Review" : "New today"}
-              </Chip>
-              <Chip>{item.skill}</Chip>
-              <Chip tone="leaf">{item.level}</Chip>
-              <Chip>5 min</Chip>
-            </div>
-            <h2 className="text-xl font-semibold">{item.topic}</h2>
-            <p className="text-slate-600">{item.description}</p>
-            <form action={act}>
-              <input type="hidden" name="item" value={item.id} />
-              <SubmitButton
-                pending="Preparing your lesson… (up to a minute)"
-                className={`${button} animate-glow`}
-              >
-                {item.kind === "review" ? "Start review" : "Start lesson"}
-              </SubmitButton>
-            </form>
-          </article>
-        ))}
-      </div>
+      {today.due.map((item) => (
+        <article
+          key={item.id}
+          className={`${card} ${item.kind === "review" ? "card--review" : ""} enter flex flex-col gap-3`}
+        >
+          <h2 className="subtitle">{item.topic}</h2>
+          <p className="muted">
+            {item.kind === "review" ? "Review" : "New today"} in {item.skill}, {item.level} level,
+            about 5 minutes
+          </p>
+          <p>{item.description}</p>
+          <form action={act} className="pb-1">
+            <input type="hidden" name="item" value={item.id} />
+            <SubmitButton pending="Preparing your lesson… (up to a minute)" className={button}>
+              {item.kind === "review" ? "Start review" : "Start lesson"}
+            </SubmitButton>
+          </form>
+        </article>
+      ))}
 
       {today.preparing.length > 0 && !today.researchLimited && (
         <>
           <AutoRefresh seconds={4} />
-          <p role="status" className={`${card} flex items-center gap-3`}>
-            <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+          <p role="status" className="note flex items-center gap-3">
+            <span className="spinner" />
             <span>
               Preparing your topics for {today.preparing.join(", ")}… This takes a minute or two.
             </span>
@@ -166,18 +147,14 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
         </>
       )}
       {today.preparing.length > 0 && today.researchLimited && (
-        <p role="status" className={card}>
+        <p role="status" className="note">
           Today&apos;s research limit is reached. Topics for {today.preparing.join(", ")} will be
           prepared tomorrow.
         </p>
       )}
       {today.due.length === 0 && today.preparing.length === 0 && (
-        <p
-          className={`${card} animate-pop flex items-center gap-3 border-leaf-500/40 bg-leaf-50 text-green-900`}
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-leaf-500 text-white">
-            <Tick />
-          </span>
+        <p className="note note--good enter flex items-center gap-3">
+          <Tick className="h-6 w-6 shrink-0" />
           {today.learnedToday
             ? "Done for today. Your next topic comes tomorrow."
             : "Nothing is waiting today."}
@@ -185,19 +162,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
       )}
 
       {today.upcoming.length > 0 && (
-        <section className={`${card} space-y-3`}>
-          <h2 className="font-semibold">Up next</h2>
-          <ol className="stagger relative space-y-3 border-l-2 border-dashed border-brand-200 pl-5 text-sm">
+        <section className="flex flex-col gap-4">
+          <h2 className="subtitle">Up next</h2>
+          <ol className="stem !gap-4">
             {today.upcoming.map((item) => (
-              <li key={item.id} className="relative">
-                <span className="absolute -left-[27px] top-1.5 h-3 w-3 rounded-full border-2 border-brand-500 bg-white" />
-                <span className="text-xs font-medium text-brand-700">{dayName(item.date)}</span>
-                <p>
-                  {item.topic}
-                  <span className="text-slate-500">
-                    {" "}
-                    · {item.kind === "review" ? "review" : item.skill}
-                  </span>
+              <li key={item.id}>
+                <span className="node !top-1" aria-hidden="true" />
+                <p>{item.topic}</p>
+                <p className="muted">
+                  {dayName(item.date)}, {item.kind === "review" ? "review" : item.skill}
                 </p>
               </li>
             ))}
@@ -205,27 +178,23 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
         </section>
       )}
 
-      <section className="space-y-3">
-        <h2 className="font-semibold">Your paths</h2>
-        <div className="stagger space-y-3">
-          {today.progress.map((p) => (
-            <Link
-              key={p.targetId}
-              href={`/app/targets/${p.targetId}`}
-              className={`${card} block space-y-2 transition duration-200 hover:-translate-y-0.5 hover:shadow-md`}
-            >
-              <span className="flex justify-between text-sm">
-                <span className="font-medium text-brand-700 underline decoration-brand-200">
-                  {p.role}
-                </span>
-                <span className="text-slate-500">
-                  {p.learned} of {p.total} topics
-                </span>
+      <section className="flex flex-col gap-4">
+        <h2 className="subtitle">Your paths</h2>
+        {today.progress.map((p) => (
+          <Link
+            key={p.targetId}
+            href={`/app/targets/${p.targetId}`}
+            className="card card--lift !flex flex-col gap-3"
+          >
+            <span className="flex flex-wrap justify-between gap-2">
+              <span className="font-semibold">{p.role}</span>
+              <span className="muted">
+                {p.learned} of {p.total} topics
               </span>
-              <Bar value={p.learned} max={Math.max(p.total, 1)} />
-            </Link>
-          ))}
-        </div>
+            </span>
+            <Bar value={p.learned} max={Math.max(p.total, 1)} />
+          </Link>
+        ))}
       </section>
     </>
   );

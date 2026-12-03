@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicRole } from "@/lib/public-roles";
 import { absolute, withArticle } from "@/lib/site";
-import { Bar, button, card, Chip } from "@/lib/ui";
+import { Bar } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +24,6 @@ export async function generateMetadata({ params }: PageProps<"/roles/[slug]">): 
     openGraph: { title: `Skills needed to become ${withArticle(role.name)}`, type: "article" },
   };
 }
-
-const levelTone = { beginner: "leaf", intermediate: "sun", advanced: "brand" } as const;
 
 export default async function RolePage({ params }: PageProps<"/roles/[slug]">) {
   const { slug } = await params;
@@ -84,33 +82,34 @@ export default async function RolePage({ params }: PageProps<"/roles/[slug]">) {
   ];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 py-12 sm:px-6">
+    <div className="wrap wrap--read flex flex-col gap-12 py-12">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }}
       />
-      <nav aria-label="Breadcrumb" className="text-sm text-slate-500">
-        <Link href="/" className="hover:text-brand-700">
+      <nav aria-label="Breadcrumb" className="muted flex flex-wrap items-center gap-2">
+        <Link href="/" className="inline-flex min-h-11 items-center">
           Home
-        </Link>{" "}
-        /{" "}
-        <Link href="/roles" className="hover:text-brand-700">
+        </Link>
+        <span aria-hidden="true">/</span>
+        <Link href="/roles" className="inline-flex min-h-11 items-center">
           Roles
-        </Link>{" "}
-        / <span className="text-slate-700">{role.name}</span>
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span>{role.name}</span>
       </nav>
 
-      <header className="animate-rise space-y-3">
-        <h1 className="text-4xl font-bold tracking-tight">
+      <header className="enter flex flex-col gap-4">
+        <h1>
           Skills needed to become {withArticle(role.name)}
         </h1>
-        <p className="text-lg text-slate-600">
+        <p className="lead">
           {role.fromPosts
             ? `Drawn from ${role.posts} recent job posts. The bar shows how many of them asked for each skill.`
             : "There were too few job posts for this role, so an AI model drafted this list. Treat it as a starting point."}
         </p>
         {role.updatedAt && (
-          <p className="text-sm text-slate-500">
+          <p className="muted">
             Updated{" "}
             <time dateTime={role.updatedAt.toISOString()}>
               {role.updatedAt.toLocaleDateString("en-IN", {
@@ -123,52 +122,41 @@ export default async function RolePage({ params }: PageProps<"/roles/[slug]">) {
         )}
       </header>
 
-      <ol className="stagger space-y-3">
+      <ol className="stem">
         {role.skills.map((skill, i) => (
-          <li key={skill.name} className={`${card} space-y-2 p-4`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold">
-                <span className="mr-2 text-brand-500">{i + 1}.</span>
-                {skill.name}
-              </h2>
-              <Chip tone={levelTone[skill.level]}>{skill.level}</Chip>
-            </div>
+          <li key={skill.name} className="flex flex-col gap-2">
+            <span className="node" aria-hidden="true">
+              {i + 1}
+            </span>
+            <h2 className="subtitle">{skill.name}</h2>
+            <p className="muted">Level: {skill.level}</p>
             {skill.share !== null && (
-              <div className="space-y-1">
+              <>
                 <Bar value={Math.round(skill.share * 100)} max={100} />
-                <p className="text-xs text-slate-500">
-                  Asked in {Math.round(skill.share * 100)}% of the job posts
-                </p>
-              </div>
+                <p className="muted">Asked in {Math.round(skill.share * 100)}% of the job posts</p>
+              </>
             )}
-            {skill.reason && <p className="text-sm text-slate-600">{skill.reason}</p>}
+            {skill.reason && <p>{skill.reason}</p>}
           </li>
         ))}
       </ol>
 
-      <section className="rounded-3xl bg-gradient-to-br from-brand-600 via-brand-500 to-violet-500 p-8 text-center text-white shadow-xl shadow-brand-600/25">
-        <h2 className="text-2xl font-bold">Learn these in five minutes a day</h2>
-        <p className="mx-auto mt-2 max-w-md text-brand-100">
-          Upload your resume and we skip what you already know.
-        </p>
-        <Link href="/app" className={`${button} mx-auto mt-5 max-w-xs bg-none bg-white !text-brand-700`}>
+      <section className="card flex flex-col items-start gap-4 !bg-(--color-accent)">
+        <h2 className="title">Learn these in five minutes a day</h2>
+        <p>Upload your resume and we skip what you already know.</p>
+        <Link href="/app" className="btn">
           Get started
         </Link>
       </section>
 
-      <section className="space-y-3" aria-labelledby="faq">
-        <h2 id="faq" className="text-2xl font-bold">
+      <section aria-labelledby="faq">
+        <h2 id="faq" className="title mb-4">
           Questions
         </h2>
         {faqs.map((f) => (
-          <details key={f.q} className={`${card} group p-4`}>
-            <summary className="cursor-pointer list-none font-medium marker:hidden">
-              <span className="flex items-center justify-between gap-3">
-                {f.q}
-                <span className="text-brand-500 transition group-open:rotate-45">＋</span>
-              </span>
-            </summary>
-            <p className="mt-3 text-slate-600">{f.a}</p>
+          <details key={f.q} className="faq">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
           </details>
         ))}
       </section>

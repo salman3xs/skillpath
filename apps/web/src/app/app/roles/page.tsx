@@ -62,7 +62,7 @@ export default async function RolesPage({ searchParams }: PageProps<"/app/roles"
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Choose your target role</h1>
+      <h1 className="title">Choose your target role</h1>
       <ErrorNote message={error} />
       {targets.length > 0 && (
         <ul className="space-y-2">
@@ -70,10 +70,10 @@ export default async function RolesPage({ searchParams }: PageProps<"/app/roles"
             <li key={target.id}>
               <Link
                 href={`/app/targets/${target.id}`}
-                className="flex justify-between rounded-lg border border-slate-300 px-4 py-3"
+                className="card card--lift !flex items-center justify-between gap-4"
               >
                 <span>{target.role}</span>
-                <span className="text-sm text-slate-500">
+                <span className="text-sm muted">
                   {target.confirmedAt ? "Active" : "Not confirmed"}
                 </span>
               </Link>

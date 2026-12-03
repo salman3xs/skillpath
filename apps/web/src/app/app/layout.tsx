@@ -14,19 +14,18 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   if (!session?.user) redirect("/signin");
 
   return (
-    <Shell>
-      <nav className="sticky top-3 z-10 flex flex-wrap items-center gap-1 rounded-full border border-white/70 bg-white/80 p-1.5 text-sm shadow-sm backdrop-blur">
-        <NavLinks />
-        <form action={leave} className="ml-auto">
-          <button
-            type="submit"
-            className="rounded-full px-3 py-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
-          >
-            Sign out
-          </button>
-        </form>
+    <>
+      <nav aria-label="App" className="bar">
+        <div className="mx-auto flex w-full max-w-[640px] flex-wrap items-center px-1 py-2 min-[420px]:gap-1">
+          <NavLinks />
+          <form action={leave} className="ml-auto">
+            <button type="submit" className="link-button px-1 text-sm">
+              Sign out
+            </button>
+          </form>
+        </div>
       </nav>
-      {children}
-    </Shell>
+      <Shell>{children}</Shell>
+    </>
   );
 }

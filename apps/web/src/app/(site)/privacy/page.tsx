@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { card } from "@/lib/ui";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -46,18 +45,16 @@ const sections: { title: string; points: string[] }[] = [
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-12 sm:px-6">
-      <header className="animate-rise space-y-3">
-        <h1 className="text-4xl font-bold tracking-tight">Privacy</h1>
-        <p className="text-lg text-slate-600">
-          A short, plain summary of how your information is handled.
-        </p>
+    <div className="wrap wrap--read flex flex-col gap-12 py-16">
+      <header className="enter flex flex-col gap-4">
+        <h1>Privacy</h1>
+        <p className="lead">A short, plain summary of how your information is handled.</p>
       </header>
-      <div className="stagger space-y-5">
+      <div className="flex flex-col">
         {sections.map((section) => (
-          <section key={section.title} className={`${card} space-y-2`}>
-            <h2 className="text-xl font-semibold text-brand-700">{section.title}</h2>
-            <ul className="list-disc space-y-1 pl-6 text-slate-700 marker:text-brand-500">
+          <section key={section.title} className="flex flex-col gap-3 border-t border-(--color-edge) py-8">
+            <h2 className="title">{section.title}</h2>
+            <ul className="m-0 list-disc pl-6">
               {section.points.map((point) => (
                 <li key={point}>{point}</li>
               ))}

@@ -31,8 +31,8 @@ export default async function ResumePage({ searchParams }: PageProps<"/app/resum
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Upload your resume</h1>
-      <p className="text-slate-600">
+      <h1 className="title">Upload your resume</h1>
+      <p className="muted !text-base">
         We read it to find the skills you already have. You check them before anything else happens.
       </p>
       <ErrorNote message={error} />
@@ -51,10 +51,10 @@ export default async function ResumePage({ searchParams }: PageProps<"/app/resum
           />
         </div>
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="keepText" className="mt-1" />
+          <input type="checkbox" name="keepText" className="tick" />
           <span>Keep the text of my resume on this server. The file itself is always deleted.</span>
         </label>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm muted !text-base">
           The text is sent to an AI model to find your skills. We first try to remove your name,
           email, phone number and address, but check that you are happy to share what remains.
         </p>

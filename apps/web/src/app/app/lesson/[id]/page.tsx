@@ -35,7 +35,7 @@ function Body({ text }: { text: string }) {
       const lines = block.split("\n");
       if (lines.every((l) => l.trimStart().startsWith("- "))) {
         return (
-          <ul key={i} className="list-disc space-y-1 pl-6 marker:text-brand-500">
+          <ul key={i} className="list-disc space-y-1 pl-6">
             {lines.map((l) => (
               <li key={l}>{l.trimStart().slice(2)}</li>
             ))}
@@ -62,7 +62,7 @@ export default async function LessonPage({
     return (
       <>
         <ErrorNote message={e.message} />
-        <Link href="/app" className="underline">
+        <Link href="/app">
           Back to today
         </Link>
       </>
@@ -72,38 +72,25 @@ export default async function LessonPage({
 
   return (
     <>
-      <header className="animate-rise space-y-3 rounded-3xl bg-gradient-to-br from-brand-600 via-brand-500 to-violet-500 p-6 text-white shadow-lg shadow-brand-600/30">
-        <div className="flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-white/20 px-2.5 py-0.5">
-            {lesson.kind === "review" ? "Review" : "New today"}
-          </span>
-          <span className="rounded-full bg-white/20 px-2.5 py-0.5">{lesson.skill}</span>
-          <span className="rounded-full bg-white/20 px-2.5 py-0.5">{lesson.level}</span>
-        </div>
-        <h1 className="text-2xl font-semibold">{lesson.title}</h1>
+      <header className="enter flex flex-col gap-2">
+        <h1 className="title">{lesson.title}</h1>
+        <p className="muted">
+          {lesson.kind === "review" ? "Review" : "New today"} in {lesson.skill}, {lesson.level}{" "}
+          level
+        </p>
       </header>
       <ErrorNote message={typeof error === "string" ? error : undefined} />
 
-      <article className={`${card} animate-rise space-y-4 text-[1.02rem] leading-relaxed text-slate-800`}>
+      <article className="enter flex flex-col gap-4 text-[1.125rem] leading-relaxed">
         <Body text={lesson.body} />
       </article>
-      <p className="animate-rise flex gap-3 rounded-2xl border border-sun-500/30 bg-sun-50 p-4">
-        <span className="animate-sway text-xl" aria-hidden="true">
-          💡
-        </span>
-        <span>
-          <strong>Remember:</strong> {lesson.takeaway}
-        </span>
+      <p className={`${card} !bg-(--color-accent)`}>
+        <strong>Remember:</strong> {lesson.takeaway}
       </p>
 
       {lesson.done && right && total && (
-        <p
-          role="status"
-          className="animate-pop flex items-center gap-3 rounded-2xl bg-leaf-50 p-4 text-green-900"
-        >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-leaf-500 text-white">
-            <Tick className="h-6 w-6" />
-          </span>
+        <p role="status" className="note note--good enter flex items-center gap-3">
+          <Tick className="h-6 w-6 shrink-0" />
           <span>
             You got {right} of {total} right.{" "}
             {right === total ? "Well done." : "Read the answers below."}
@@ -111,28 +98,18 @@ export default async function LessonPage({
         </p>
       )}
 
-      <form action={finish} className="space-y-5">
+      <form action={finish} className="flex flex-col gap-10">
         <input type="hidden" name="item" value={lesson.itemId} />
-        <h2 className="text-lg font-semibold">{lesson.done ? "The answers" : "Quick quiz"}</h2>
+        <h2 className="subtitle">{lesson.done ? "The answers" : "Quick quiz"}</h2>
         {lesson.questions.map((q, n) => (
-          <fieldset key={q.id} className={`${card} space-y-2`}>
-            <legend className="px-1 font-medium">
-              <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-50 text-sm text-brand-700">
-                {n + 1}
-              </span>
-              {q.question}
+          <fieldset key={q.id} className="m-0 flex flex-col gap-3 border-0 p-0">
+            <legend className="mb-3 p-0 font-semibold">
+              {n + 1}. {q.question}
             </legend>
             {q.options.map((option, i) => {
               const right = lesson.done && i === q.correctIndex;
               return (
-                <label
-                  key={option}
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition duration-150 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 has-[:checked]:shadow-sm ${
-                    right
-                      ? "border-leaf-500 bg-leaf-50"
-                      : "border-slate-200 hover:border-brand-200 hover:bg-slate-50"
-                  }`}
-                >
+                <label key={option} className={`choice ${right ? "choice--right" : ""}`}>
                   <input
                     type="radio"
                     name={`q_${q.id}`}
@@ -140,14 +117,14 @@ export default async function LessonPage({
                     required
                     disabled={lesson.done}
                     defaultChecked={right}
-                    className="mt-1 accent-brand-600"
+                    className="tick"
                   />
                   <span>{option}</span>
                 </label>
               );
             })}
             {lesson.done && (
-              <p data-explanation className="animate-rise rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
+              <p data-explanation className="note text-sm">
                 {q.explanation}
               </p>
             )}

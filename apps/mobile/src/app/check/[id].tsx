@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ActivityIndicator, Switch, Text, View } from "react-native";
 import { api } from "../../lib/api";
 import { useAction, useLoad } from "../../lib/hooks";
-import { Button, ErrorText, Screen, styles } from "../../lib/ui";
+import { Button, colors, ErrorText, Screen, styles } from "../../lib/ui";
 
 const describe = (change: CheckView["changes"][number]) =>
   change.type === "new"
@@ -26,7 +26,7 @@ export default function CheckScreen() {
     return (
       <Screen>
         <ErrorText message={error} />
-        {!error && <ActivityIndicator size="large" />}
+        {!error && <ActivityIndicator size="large" color={colors.mintDeep} />}
       </Screen>
     );
   }
