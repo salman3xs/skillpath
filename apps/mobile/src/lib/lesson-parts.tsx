@@ -1,4 +1,4 @@
-import { cardGroups, type Lesson } from "@skillpath/api-contract";
+import type { Lesson } from "@skillpath/api-contract";
 import * as Speech from "expo-speech";
 import { type ReactNode, useEffect, useState } from "react";
 import { Pressable, Share, Text, View } from "react-native";
@@ -118,45 +118,54 @@ export function ExplainDifferently({ lesson, reload }: PartProps) {
   );
 }
 
-export function Practice({ lesson }: { lesson: Lesson }) {
+/** The cards of one kind, such as the words colleagues use. */
+export function CardGroup({
+  lesson,
+  kind,
+  heading,
+}: {
+  lesson: Lesson;
+  kind: Lesson["cards"][number]["kind"];
+  heading: string;
+}) {
+  const cards = lesson.cards.filter((c) => c.kind === kind);
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={styles.heading}>{heading}</Text>
+      {cards.map((c) => (
+        <Reveal key={c.front} title={c.front}>
+          {c.weak && <Text style={styles.note}>Vague: “{c.weak}”</Text>}
+          {kind === "message" && <Text style={styles.text}>Clearer: “{c.example}”</Text>}
+          <Text style={styles.text}>{c.meaning}</Text>
+          {kind === "term" && <Text style={styles.note}>“{c.example}”</Text>}
+          {kind === "ai" && c.example && (
+            <>
+              {/* Selectable, so it can be copied into an AI app. */}
+              <Text selectable style={styles.success}>
+                {c.example}
+              </Text>
+              <Text style={styles.strong}>How to check the answer is correct</Text>
+              {c.verify?.map((step, i) => (
+                <Text key={step} style={styles.text}>
+                  {i + 1}. {step}
+                </Text>
+              ))}
+              <Text style={styles.note}>
+                Never paste names or private company information into an AI tool.
+              </Text>
+            </>
+          )}
+        </Reveal>
+      ))}
+    </View>
+  );
+}
+
+export function Scenario({ lesson }: { lesson: Lesson }) {
   const [picked, setPicked] = useState<number | null>(null);
   const choice = picked === null ? null : lesson.scenario.choices[picked];
   return (
     <>
-      {cardGroups.map(([kind, heading]) => {
-        const cards = lesson.cards.filter((c) => c.kind === kind);
-        if (cards.length === 0) return null;
-        return (
-          <View key={kind} style={{ gap: 8 }}>
-            <Text style={styles.heading}>{heading}</Text>
-            {cards.map((c) => (
-              <Reveal key={c.front} title={c.front}>
-                {c.weak && <Text style={styles.note}>Vague: “{c.weak}”</Text>}
-                {kind === "message" && <Text style={styles.text}>Clearer: “{c.example}”</Text>}
-                <Text style={styles.text}>{c.meaning}</Text>
-                {kind === "term" && <Text style={styles.note}>“{c.example}”</Text>}
-                {kind === "ai" && c.example && (
-                  <>
-                    {/* Selectable, so it can be copied into an AI app. */}
-                    <Text selectable style={styles.success}>
-                      {c.example}
-                    </Text>
-                    <Text style={styles.strong}>How to check the answer is correct</Text>
-                    {c.verify?.map((step, i) => (
-                      <Text key={step} style={styles.text}>
-                        {i + 1}. {step}
-                      </Text>
-                    ))}
-                    <Text style={styles.note}>
-                      Never paste names or private company information into an AI tool.
-                    </Text>
-                  </>
-                )}
-              </Reveal>
-            ))}
-          </View>
-        );
-      })}
       <Text style={styles.heading}>What would you do?</Text>
       <Text style={styles.text}>{lesson.scenario.situation}</Text>
       {lesson.scenario.choices.map((c, i) => (
@@ -182,14 +191,8 @@ export function Practice({ lesson }: { lesson: Lesson }) {
 }
 
 /** What follows the quiz: the task, the learner's own words and an interview question. */
-export function AfterLesson({ lesson, reload }: PartProps) {
-  const [words, setWords] = useState(lesson.ownWords?.text ?? "");
+export function Task({ lesson, reload }: PartProps) {
   const action = useAction();
-  const save = (run: (token: string) => Promise<void>) =>
-    void action.run(async (token) => {
-      await run(token);
-      await reload();
-    });
   return (
     <>
       <View style={styles.card}>
@@ -200,7 +203,12 @@ export function AfterLesson({ lesson, reload }: PartProps) {
             secondary
             title="I tried it"
             disabled={action.busy}
-            onPress={() => save((t) => api.markTried(t, lesson.itemId, true))}
+            onPress={() =>
+              void action.run(async (token) => {
+                await api.markTried(token, lesson.itemId, true);
+                await reload();
+              })
+            }
           />
         ) : (
           <Text style={styles.success}>
@@ -208,7 +216,21 @@ export function AfterLesson({ lesson, reload }: PartProps) {
           </Text>
         )}
       </View>
+      <ErrorText message={action.error} />
+    </>
+  );
+}
 
+export function OwnWords({ lesson, reload }: PartProps) {
+  const [words, setWords] = useState(lesson.ownWords?.text ?? "");
+  const action = useAction();
+  const save = (run: (token: string) => Promise<void>) =>
+    void action.run(async (token) => {
+      await run(token);
+      await reload();
+    });
+  return (
+    <>
       <Text style={styles.heading}>Say it in your own words</Text>
       <Text style={styles.note}>Explain this to a new colleague in two sentences.</Text>
       {lesson.ownWords && <Text style={styles.success}>{lesson.ownWords.feedback}</Text>}
@@ -226,12 +248,19 @@ export function AfterLesson({ lesson, reload }: PartProps) {
         disabled={action.busy || !words.trim()}
         onPress={() => save((t) => api.coach(t, lesson.itemId, "own_words", words.trim()))}
       />
+    </>
+  );
+}
 
-      <Reveal title="Interview question">
-        <Text style={styles.strong}>{lesson.interview.question}</Text>
+export function Interview({ lesson }: { lesson: Lesson }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={styles.heading}>Interview question</Text>
+      <Text style={styles.strong}>{lesson.interview.question}</Text>
+      <Reveal title="Show a good answer">
         <Text style={styles.text}>{lesson.interview.answer}</Text>
       </Reveal>
-    </>
+    </View>
   );
 }
 

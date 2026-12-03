@@ -80,6 +80,31 @@
   .meter { height: 10px; overflow: hidden; border-radius: var(--radius-pill); background: var(--color-paper-3); }
   .meter > i { display: block; height: 100%; border-radius: inherit; background: var(--color-mint-deep); transform-origin: left; animation: grow-x 0.8s var(--ease-snap) both; }
 
+  /* The lesson, one step at a time. Up and down still scrolls; sideways turns the step. */
+  .deck { touch-action: pan-y pinch-zoom; }
+  .deck-step { display: flex; min-height: 45vh; flex-direction: column; gap: var(--space-lg); }
+  .deck-step[hidden] { display: none; }
+  .deck-step--next { animation: from-right var(--dur-short) var(--ease-out) both; }
+  .deck-step--back { animation: from-left var(--dur-short) var(--ease-out) both; }
+  @keyframes from-right { from { opacity: 0.01; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+  @keyframes from-left { from { opacity: 0.01; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+
+  /* Admin dashboard: number tiles, daily columns and their tables. */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-md); margin: 0; }
+  .tile { padding: var(--space-md); border-radius: var(--radius-card); background: var(--color-card); box-shadow: var(--shadow-card); }
+  .tile dt { font-size: var(--text-sm); }
+  .tile dd { margin: 0; }
+  .tile-value { font-size: var(--text-2xl); font-weight: 600; line-height: 1.2; }
+  .columns { display: flex; align-items: flex-end; gap: 2px; height: 140px; border-bottom: 1px solid var(--color-edge); }
+  .column { position: relative; display: flex; flex: 1; height: 100%; align-items: flex-end; justify-content: center; }
+  .column > i { width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--color-mint-deep); }
+  .column > b { position: absolute; top: 0; z-index: 1; display: none; padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-input); background: var(--color-ink); color: var(--color-paper); font-size: var(--text-xs); white-space: nowrap; pointer-events: none; }
+  .column:hover { background: var(--color-paper-3); }
+  .column:hover > b { display: block; }
+  .data { width: 100%; font-size: var(--text-sm); border-collapse: collapse; }
+  .data th, .data td { padding: var(--space-2xs) 0; border-bottom: 1px solid var(--color-edge); text-align: left; font-weight: 500; }
+  .data td { text-align: right; font-variant-numeric: tabular-nums; }
+
   /* A quiz answer: a card-stock tile. */
   .choice { display: flex; align-items: flex-start; gap: var(--space-sm); min-height: 52px; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-stock); background: var(--color-card); box-shadow: inset 0 0 0 1px var(--color-edge), 0 3px 0 0 var(--color-edge); cursor: pointer; }
   .choice:has(:checked) { background: color-mix(in oklab, var(--color-accent) 45%, var(--color-card)); box-shadow: inset 0 0 0 2px var(--color-accent-deep), 0 3px 0 0 var(--color-accent-deep); }
@@ -104,6 +129,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .enter, .draw, .spinner, .meter > i { animation: none; }
+  .enter, .draw, .spinner, .meter > i, .deck-step { animation: none; }
   .btn, .card--lift, .faq > summary::after { transition: none; }
 }

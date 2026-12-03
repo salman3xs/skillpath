@@ -39,7 +39,7 @@ To use another Postgres with the `vector` extension, such as [Neon](https://neon
 
 ### Admin screen
 
-Sign in once, run `pnpm admin:grant you@example.com`, then open http://localhost:3000/admin to merge or hide skills and roles and manage the companies collected from.
+Sign in once, run `pnpm admin:grant you@example.com`, then open http://localhost:3000/admin to see the dashboard (accounts, activity, lesson quality, AI use against the daily limits, job data), review reported lessons, merge or hide skills and roles and manage the companies collected from.
 
 ## Run the Android app
 

@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type ComponentRef, type ReactNode, useEffect, useRef } from "react";
 import {
   KeyboardAvoidingView,
   Pressable,
@@ -28,7 +28,18 @@ export const colors = {
 };
 
 /** A scrolling page. `centered` suits short pages such as sign-in. */
-export function Screen({ children, centered }: { children: ReactNode; centered?: boolean }) {
+export function Screen({
+  children,
+  centered,
+  topOn,
+}: {
+  children: ReactNode;
+  centered?: boolean;
+  /** The page scrolls back to the top when this changes. */
+  topOn?: string | null;
+}) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => scroll.current?.scrollTo({ y: 0, animated: false }), [topOn]);
   return (
     <SafeAreaView
       style={styles.safe}
@@ -37,6 +48,7 @@ export function Screen({ children, centered }: { children: ReactNode; centered?:
     >
       <KeyboardAvoidingView behavior="padding" style={styles.safe}>
         <ScrollView
+          ref={scroll}
           contentContainerStyle={[styles.content, centered && styles.centered]}
           keyboardShouldPersistTaps="handled"
         >

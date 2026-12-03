@@ -5,7 +5,7 @@ export const siteDescription =
   "Upload your resume, pick the role you want, and get a short daily lesson on the skills that current job posts ask for. Made for people in every kind of job, not only tech.";
 
 /** For generated images, which cannot read the stylesheet's tokens. */
-export const imageColors = { ink: "#14171d", pear: "#f5d020" };
+export const imageColors = { ink: "#14171d", pear: "#f5d020", card: "#fcfbf6" };
 
 export function siteUrl(): URL {
   try {
