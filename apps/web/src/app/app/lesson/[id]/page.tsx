@@ -13,8 +13,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/lib/client";
 import { Deck, type Step } from "@/lib/deck";
-import { isAdmin } from "@/lib/api";
 import { lessonDeps } from "@/lib/deps";
+import { lessonLink } from "@/lib/extensions";
 import { CopyText, Listen, Share } from "@/lib/lesson-client";
 import { requireUser } from "@/lib/session";
 import { absolute } from "@/lib/site";
@@ -111,7 +111,7 @@ export default async function LessonPage({ params, searchParams }: PageProps<"/a
     );
   }
   const [right, total] = String(score ?? "").split("-");
-  const admin = await isAdmin(user.id);
+  const extra = await lessonLink(user.id, lesson.sharePath.split("/").pop()!);
   const hidden = <input type="hidden" name="item" value={lesson.itemId} />;
   const shareUrl = absolute(`${lesson.sharePath}${lesson.done ? "?done=1" : ""}`);
   const shareText = lesson.done
@@ -474,12 +474,9 @@ export default async function LessonPage({ params, searchParams }: PageProps<"/a
           level
         </p>
         {lesson.why && <p className="font-semibold">{lesson.why}</p>}
-        {admin && (
-          <Link
-            href={`/admin/share?id=${lesson.sharePath.split("/").pop()}`}
-            className="btn btn--small self-start"
-          >
-            Make a social post
+        {extra && (
+          <Link href={extra.href} className="btn btn--small self-start">
+            {extra.label}
           </Link>
         )}
       </header>

@@ -1,7 +1,6 @@
 // Research from fixture job postings, with a scripted model in place of the real one.
 import {
   jdRaw,
-  jdSkills,
   researchRuns,
   roles,
   roleSkills,
@@ -9,15 +8,12 @@ import {
   skills,
   subtopicEvidence,
   subtopics,
-  users,
-  userSkills,
 } from "@skillpath/db";
 import { createTestDb } from "@skillpath/db/testing";
 import { createFakeEmbeddings, createFakeLlm } from "@skillpath/llm/fake";
 import type { LlmRequest } from "@skillpath/plugins";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { mergeEntries } from "./admin";
 import { rankSkills } from "./aggregate";
 import { matchRoleJds, MAX_ROLE_JDS } from "./match";
 import { resolveTerms } from "./resolve";
@@ -330,33 +326,6 @@ describe("role and skill research", () => {
     allowed = true;
   });
 
-  test("merging two skills moves their links without duplicating any", async () => {
-    const { db } = database;
-    const find = async (name: string) =>
-      (await db.select().from(skills).where(eq(skills.name, name)))[0]!;
-    const excel = await find("Microsoft Excel");
-    const tally = await find("Tally");
-    const [user] = await db.insert(users).values({ email: "m@example.com" }).returning();
-    await db.insert(userSkills).values(
-      [excel.id, tally.id].map((skillId) => ({
-        userId: user!.id,
-        skillId,
-        level: "beginner" as const,
-        source: "self" as const,
-      })),
-    );
-
-    await mergeEntries(db, "skill", tally.id, excel.id);
-
-    expect(await db.select().from(userSkills)).toMatchObject([{ skillId: excel.id }]);
-    expect(await db.select().from(jdSkills).where(eq(jdSkills.skillId, tally.id))).toHaveLength(0);
-    expect(
-      await db.select().from(roleSkills).where(eq(roleSkills.skillId, excel.id)),
-    ).toHaveLength(1);
-    await expect(resolveTerms(deps(), "skill", ["Tally"])).resolves.toMatchObject([
-      { status: "matched", id: excel.id },
-    ]);
-  });
 });
 
 describe("widening the search", () => {

@@ -1,0 +1,19 @@
+Every weekday at 8:00 am, give me one five-minute lesson that moves me towards the role I want.
+
+My current role: [your current role]
+The role I want: [the role you want]
+What I already know: [a few skills you have]
+My country: [your country]
+Topics already covered: [leave empty at first]
+
+Pick one small topic the wanted role really uses, not one in my covered list. Then give me:
+1. The topic, and one line on why the role needs it.
+2. A lesson under 300 words in plain language, with one workplace example.
+3. Up to 3 words colleagues use, each with a meaning and an example sentence.
+4. Three multiple-choice questions. Put the answers and reasons at the very end.
+5. One task I can try today in 10 minutes or less.
+6. Which facts I should confirm, and with what kind of official source or person.
+7. The topic name, so I can add it to my covered list.
+
+Where laws or taxes matter, use my country and tell me they change. Never invent sources, web
+addresses, statistics or abbreviations. If you are not sure, say so.

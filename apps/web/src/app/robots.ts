@@ -3,7 +3,7 @@ import { absolute } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/app", "/admin", "/api", "/signin", "/verify"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/app", "/api", "/signin", "/verify"] }],
     sitemap: absolute("/sitemap.xml"),
   };
 }

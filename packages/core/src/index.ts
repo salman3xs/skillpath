@@ -1,4 +1,3 @@
-export * from "./admin";
 export * from "./api-tokens";
 export * from "./cards";
 export * from "./check";
@@ -10,7 +9,6 @@ export * from "./lesson";
 export * from "./login-code";
 export * from "./lookup";
 export * from "./mailer";
-export * from "./metrics";
 export * from "./notifications";
 export * from "./notifier";
 export * from "./pasted";
@@ -21,5 +19,4 @@ export * from "./progress";
 export * from "./queue-state";
 export * from "./research";
 export * from "./resume";
-export * from "./social";
 export * from "./usage";

@@ -39,7 +39,7 @@ To use another Postgres with the `vector` extension, such as [Neon](https://neon
 
 ### Admin screen
 
-Sign in once, run `pnpm admin:grant you@example.com`, then open http://localhost:3000/admin to see the dashboard (accounts, activity, lesson quality, AI use against the daily limits, job data), review reported lessons, merge or hide skills and roles and manage the companies collected from.
+There is no admin area. The companies collected from are listed in `seed/companies.csv`.
 
 ## Run the Android app
 
@@ -75,7 +75,6 @@ These companies are mostly technology firms, so roles in fields such as healthca
 | `pnpm mobile` | Starts the Android app |
 | `pnpm collect` | Collects job posts now |
 | `pnpm report:coverage` | Shows how many posts match ten non-tech roles |
-| `pnpm admin:grant <email>` | Makes a user an admin |
 | `pnpm test` | Runs tests (no database or API keys needed) |
 | `pnpm lint`, `pnpm typecheck` | Checks the code |
 | `pnpm build` | Builds the web app and the Android bundle |

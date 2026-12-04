@@ -21,6 +21,14 @@ This repository is the whole open-source product: web app, worker and mobile app
 
 Later milestones add the interfaces they need (content, notifications). Research itself is not yet replaceable.
 
+## Adding pages to the web app
+
+The private repository builds its web app from a copy of `apps/web` with its own files laid over
+it, so `core/` is never edited. To add links, it replaces `apps/web/src/lib/extensions.ts`, which
+is the one place the public pages read them from. Keep that file's exports stable.
+
+Admin tools, dashboards and marketing tools live only in the private repository.
+
 ## The private repository
 
 ```

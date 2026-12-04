@@ -1,8 +1,6 @@
 import type { ApiErrorCode } from "@skillpath/api-contract";
 import { findUserByApiToken, UserError } from "@skillpath/core";
-import { getDb, users } from "@skillpath/db";
-import { AdminError } from "@skillpath/research";
-import { eq } from "drizzle-orm";
+import { getDb } from "@skillpath/db";
 import type { z } from "zod";
 import { auth } from "./auth";
 
@@ -43,12 +41,6 @@ export async function getApiUser(request: Request) {
     : null;
 }
 
-/** Returns null for signed-out visitors and for users who are not admins. */
-export async function isAdmin(userId: string): Promise<boolean> {
-  const [row] = await getDb().select({ role: users.role }).from(users).where(eq(users.id, userId));
-  return row?.role === "admin";
-}
-
 type Context<P> = { params: Promise<P> };
 
 /** A route that needs a signed-in user. Domain errors become API errors. */
@@ -58,14 +50,10 @@ export function userRoute<P = Record<string, never>>(
     user: { id: string; email: string };
     params: P;
   }) => Promise<unknown>,
-  options: { admin?: boolean } = {},
 ) {
   return async (request: Request, context: Context<P>) => {
     const user = await getApiUser(request);
     if (!user) return errorResponse("unauthorized", "Sign in to continue.");
-    if (options.admin && !(await isAdmin(user.id))) {
-      return errorResponse("forbidden", "This is for admins only.");
-    }
     try {
       const result = await handler({ request, user, params: await context.params });
       if (result instanceof Response) return result;
@@ -74,7 +62,6 @@ export function userRoute<P = Record<string, never>>(
         : Response.json(result, { headers: { "cache-control": "no-store" } });
     } catch (error) {
       if (error instanceof UserError) return errorResponse(error.code, error.message);
-      if (error instanceof AdminError) return errorResponse("invalid_request", error.message);
       console.error(error);
       return errorResponse("server_error", "Something went wrong. Try again.");
     }

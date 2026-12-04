@@ -7,7 +7,6 @@ import {
   quizQuestions,
   skills,
   subtopics,
-  users,
 } from "@skillpath/db";
 import { and, count, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -194,40 +193,6 @@ export async function withdrawLesson(db: Database, contentId: string) {
         eq(quizQuestions.level, content.level),
       ),
     );
-}
-
-/** Lessons the automatic check refused, newest first, for the admin page. */
-export async function listRejected(db: Database, limit = 20) {
-  return db
-    .select({
-      id: contentItems.id,
-      title: contentItems.title,
-      checks: contentItems.checks,
-      at: contentItems.generatedAt,
-    })
-    .from(contentItems)
-    .where(eq(contentItems.status, "draft"))
-    .orderBy(desc(contentItems.generatedAt))
-    .limit(limit);
-}
-
-/** Reported mistakes, newest first, for the admin page. */
-export async function listReports(db: Database, limit = 50) {
-  return db
-    .select({
-      title: contentItems.title,
-      contentId: contentItems.id,
-      report: lessonFeedback.report,
-      at: lessonFeedback.reportedAt,
-      email: users.email,
-      status: contentItems.status,
-    })
-    .from(lessonFeedback)
-    .innerJoin(contentItems, eq(contentItems.id, lessonFeedback.contentItemId))
-    .innerJoin(users, eq(users.id, lessonFeedback.userId))
-    .where(isNotNull(lessonFeedback.report))
-    .orderBy(desc(lessonFeedback.reportedAt))
-    .limit(limit);
 }
 
 /** What anyone may see of a shared lesson. Nothing about who shared it. */
