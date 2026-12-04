@@ -1,10 +1,11 @@
 /** Splits a skill into subtopics small enough for one daily session. */
 import { jdRaw, jdSkills, researchRuns, skills, subtopicEvidence, subtopics } from "@skillpath/db";
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte } from "drizzle-orm";
 import { z } from "zod";
 import { LEVELS } from "./level";
 import type { ResolveDeps } from "./resolve";
 import { setStage } from "./run";
+import { wordOverlap } from "./text";
 import {
   buildGraph,
   MAX_SUBTOPICS,
@@ -41,6 +42,16 @@ const system = `You plan lessons for working adults, most of them outside techno
 
 const similarity = (a: number[], b: number[]) => a.reduce((sum, x, i) => sum + x * b[i]!, 0);
 
+/** How alike two topics are: by embedding where there is one, else by shared words. */
+function closeness(
+  stored: { name: string; embedding: number[] | null },
+  found: { name: string; vector: number[] },
+) {
+  return stored.embedding
+    ? similarity(stored.embedding, found.vector)
+    : wordOverlap(stored.name, found.name);
+}
+
 /** Removes near-identical drafts, keeping the first and giving it the other's postings. */
 async function withoutDuplicates(deps: ResolveDeps, drafts: SubtopicDraft[]) {
   const vectors = await deps.embeddings.embed(drafts.map((d) => d.name));
@@ -68,13 +79,13 @@ async function matchExisting(
     const same = existing.find((e) => e.slug === subtopic.slug);
     if (same) ids.set(subtopic.slug, same.id);
   }
-  const free = existing.filter((e) => ![...ids.values()].includes(e.id) && e.embedding);
+  const free = existing.filter((e) => ![...ids.values()].includes(e.id));
   const open = found.filter((s) => !ids.has(s.slug));
   if (free.length === 0 || open.length === 0) return ids;
 
   const candidates = open.map((s) =>
     [...free]
-      .sort((a, b) => similarity(b.embedding!, s.vector) - similarity(a.embedding!, s.vector))
+      .sort((a, b) => closeness(b, s) - closeness(a, s))
       .slice(0, 3),
   );
   const reply = await deps.llm.complete({
@@ -123,8 +134,7 @@ export async function researchSkill(
         gte(jdRaw.lastSeenAt, new Date(now.getTime() - 180 * 86_400_000)),
       ),
     )
-    // The learner's country first, then the newest.
-    .orderBy(sql`${jdRaw.country} is distinct from ${run.country}`, desc(jdRaw.lastSeenAt), jdRaw.id)
+    .orderBy(desc(jdRaw.lastSeenAt), jdRaw.id)
     .limit(MAX_POSTINGS);
   const enough = postings.length >= THIN_DATA;
   const jdIds = enough ? postings.map((p) => p.id) : [];
@@ -142,7 +152,7 @@ export async function researchSkill(
     : "There are too few job postings, so use general knowledge. Leave the posting numbers empty.";
   const reply = await deps.llm.complete({
     system,
-    prompt: `Skill: ${skill.name}\nBreak it into ${MIN_SUBTOPICS + 3} to ${MAX_SUBTOPICS} subtopics, from beginner upwards, with the prerequisites between them.\nThe learners are in the country with ISO code ${run.country}. Where the skill depends on a country's laws, taxes, regulations or customs, base the subtopics on that country, not on the United States. Otherwise keep them general.\n${evidenceText}`,
+    prompt: `Skill: ${skill.name}\nBreak it into ${MIN_SUBTOPICS + 3} to ${MAX_SUBTOPICS} subtopics, from beginner upwards, with the prerequisites between them.\nThe learners are in many countries. Where the skill depends on laws, taxes, regulations or customs that differ by place, cover the general ideas and how to find the local rule. Name no single country's rules.\n${evidenceText}`,
     schema: drafted,
     model: "smart",
   });

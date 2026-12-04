@@ -1,6 +1,6 @@
 import { type Database, contentItems, pathItems, researchRuns } from "@skillpath/db";
 import type { UsageGate } from "@skillpath/plugins";
-import { count, gte, sum } from "drizzle-orm";
+import { and, count, gte, ne, sql, sum } from "drizzle-orm";
 
 export type UsageKind = Parameters<UsageGate["canRun"]>[0];
 
@@ -19,7 +19,8 @@ export async function usedToday(db: Database, kind: UsageKind, now: Date): Promi
     const [row] = await db
       .select({ n: count() })
       .from(contentItems)
-      .where(gte(contentItems.generatedAt, midnight));
+      // Imported lessons cost nothing here.
+      .where(and(gte(contentItems.generatedAt, midnight), ne(contentItems.generatedBy, "seed")));
     return row?.n ?? 0;
   }
   if (kind === "coach") {
@@ -33,7 +34,12 @@ export async function usedToday(db: Database, kind: UsageKind, now: Date): Promi
   const [row] = await db
     .select({ n: count() })
     .from(researchRuns)
-    .where(gte(researchRuns.createdAt, midnight));
+    .where(
+      and(
+        gte(researchRuns.createdAt, midnight),
+        sql`${researchRuns.stage} is distinct from 'seed'`,
+      ),
+    );
   return row?.n ?? 0;
 }
 

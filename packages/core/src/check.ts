@@ -67,7 +67,7 @@ export function compareMarket(
   return changes;
 }
 
-/** Starts a check, reusing research from the last 90 days when there is any. */
+/** Starts a check against the role's research, which is done once and does not expire. */
 export async function startCheck(deps: StartDeps, userId: string, targetId: string) {
   const { db } = deps;
   const now = deps.now?.() ?? new Date();

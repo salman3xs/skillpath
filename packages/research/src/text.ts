@@ -39,3 +39,17 @@ export function chunk<T>(items: T[], size: number): T[][] {
   for (let from = 0; from < items.length; from += size) chunks.push(items.slice(from, from + size));
   return chunks;
 }
+
+/** The words of a name that carry meaning. */
+export const keyWords = (name: string) =>
+  slugify(name)
+    .split("-")
+    .filter((w) => w.length > 2 && !["and", "the", "for", "with"].includes(w));
+
+/** The share of words two names have in common, from 0 to 1. */
+export function wordOverlap(a: string, b: string): number {
+  const left = new Set(keyWords(a));
+  const right = new Set(keyWords(b));
+  const shared = [...left].filter((w) => right.has(w)).length;
+  return shared ? shared / new Set([...left, ...right]).size : 0;
+}

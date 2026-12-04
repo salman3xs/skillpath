@@ -36,7 +36,7 @@ export const cardInstructions = [
   '  kind "message" (0 or 1): front is a short work situation; weak is a vague message someone might send; example is a clearer version; meaning says why it is clearer.',
   '  kind "question" (0 to 2): front is a question to ask a colleague when unsure; meaning says what the answer will tell you.',
   '  kind "ai" (exactly 1): front is something an AI tool can help with for this topic; example is a prompt to type, giving the role, the context, the task and the wanted format, with [square brackets] for private details and no real names. The prompt must end by asking the AI to list its assumptions, say what it is not sure of, and say where each fact can be checked. meaning says what could go wrong if the answer is used unchecked. verify is 3 or 4 short steps to check the answer without trusting the AI: the real source or person to compare with for this topic, something to try on a small or made-up case, and a sign that the answer is wrong. Asking the AI whether it is right is not a check. Do not give web addresses.',
-  "  Use words people in the learner's country really use. Never general buzzwords. Do not invent abbreviations. If unsure a term is used, leave it out: fewer correct cards are better.",
+  "  Use words people at work in many countries really use. Never general buzzwords. Do not invent abbreviations. If unsure a term is used, leave it out: fewer correct cards are better.",
 ].join("\n");
 
 const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();

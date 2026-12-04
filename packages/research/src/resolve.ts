@@ -14,13 +14,14 @@ import {
   gte,
   inArray,
   isNotNull,
+  isNull,
   ne,
   notInArray,
   or,
   sql,
 } from "drizzle-orm";
 import { z } from "zod";
-import { chunk, cleanTerm, slugify } from "./text";
+import { chunk, cleanTerm, keyWords, slugify, wordOverlap } from "./text";
 
 export type Kind = "skill" | "role";
 
@@ -187,11 +188,23 @@ async function decide(
   const table = tableFor(kind);
   const vectors = await deps.embeddings.embed(batch.map((p) => p.term));
 
+  // Seeded entries have no embedding, so they are found by the words in their names.
+  const unembedded = await db
+    .select(entryColumns(kind))
+    .from(table)
+    .where(and(isNull(table.embedding), notInArray(table.status, ["merged", "hidden"])));
+  const byWords = (term: string) =>
+    unembedded
+      .map((entry) => ({ entry, score: wordOverlap(entry.name, term) }))
+      .filter((m) => m.score > 0 || keyWords(term).some((w) => m.entry.slug.startsWith(w)))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, CANDIDATES)
+      .map((m) => m.entry);
+
   const candidates: Entry[][] = [];
-  for (const vector of vectors) {
-    candidates.push(
-      await db
-        .select(entryColumns(kind))
+  for (const [i, vector] of vectors.entries()) {
+    const near = await db
+      .select(entryColumns(kind))
         .from(table)
         .where(
           and(
@@ -200,8 +213,8 @@ async function decide(
           ),
         )
         .orderBy(cosineDistance(table.embedding, vector))
-        .limit(CANDIDATES),
-    );
+        .limit(CANDIDATES);
+    candidates.push([...near, ...byWords(batch[i]!.term)]);
   }
 
   const reply = await deps.llm.complete({

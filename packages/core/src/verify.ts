@@ -78,15 +78,15 @@ async function blindRead(llm: LlmProvider, draft: Draft, cards: LessonExtras["ca
   return { questions, cards: cards.filter((c) => c.kind !== "term" || matched.has(c.front)) };
 }
 
-async function findIssues(llm: LlmProvider, topic: string, country: string, draft: Draft) {
+async function findIssues(llm: LlmProvider, topic: string, draft: Draft) {
   // The quiz is checked separately, but its explanations are read here.
   const { questions, ...rest } = draft;
   const content = { ...rest, explanations: questions.map((q) => q.explanation) };
   const { issues } = await llm.complete({
     system,
     prompt: [
-      `Topic: ${topic}. The learner is in the country with ISO code ${country}.`,
-      "List real problems only. Serious: a statement that is wrong or misleading; a law, rule, figure or product feature that is invented, outdated or that you cannot be sure of; advice that could cause harm, loss or trouble at work; a scenario whose marked best choice is not the best; a term, abbreviation or expansion that is invented or not used that way in this country; a suggested message or AI prompt that is rude, risky or shares private data; steps for checking an AI answer that name a source or tool that does not exist or would not catch a wrong answer; content that is off topic or unsuitable.",
+      `Topic: ${topic}. Readers are in many countries.`,
+      "List real problems only. Serious: a statement that is wrong or misleading; a law, rule, figure or product feature that is invented, outdated or that you cannot be sure of; advice that could cause harm, loss or trouble at work; a scenario whose marked best choice is not the best; a term, abbreviation or expansion that is invented or not used that way; a rule, form, currency or custom of one country presented as true everywhere; a suggested message or AI prompt that is rude, risky or shares private data; steps for checking an AI answer that name a source or tool that does not exist or would not catch a wrong answer; content that is off topic or unsuitable.",
       "Minor: unclear wording or style. Return an empty list when there is nothing to report.",
       "Lesson:",
       JSON.stringify(content),
@@ -98,17 +98,11 @@ async function findIssues(llm: LlmProvider, topic: string, country: string, draf
 }
 
 /** The questions that held up, and what is wrong. `passed` says whether it may be published. */
-export async function checkLesson(
-  llm: LlmProvider,
-  topic: string,
-  country: string,
-  draft: Draft,
-  needed: number,
-) {
+export async function checkLesson(llm: LlmProvider, topic: string, draft: Draft, needed: number) {
   const usable = usableCards(draft.cards);
   const [{ questions, cards }, issues] = await Promise.all([
     blindRead(llm, draft, usable),
-    findIssues(llm, topic, country, draft),
+    findIssues(llm, topic, draft),
   ]);
   const droppedQuestions = draft.questions.length - questions.length;
   if (questions.length < needed) {

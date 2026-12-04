@@ -400,7 +400,7 @@ describe("the quarterly check", () => {
     ]);
   });
 
-  test("is offered after 90 days and applies only what is accepted", async () => {
+  test("is offered after 90 days and applies only what is accepted from new research", async () => {
     day(95);
     expect((await today()).targets[0]!.checkDue).toBe(true);
 
@@ -411,6 +411,8 @@ describe("the quarterly check", () => {
         eq(userPathSkills.skillId, skillIds.Analytics!),
       ),
     );
+    // Research does not expire by itself; it is asked for again by clearing its date.
+    await database.db.update(roles).set({ lastResearchedAt: null });
     const check = await startCheck(deps(), userId, targetId);
     expect((await getCheck(deps(), userId, check.id)).state).toBe("researching");
     await researched({ Excel: 0.9, Tally: 0.9, Analytics: 0.8, Audit: 0.6 });
