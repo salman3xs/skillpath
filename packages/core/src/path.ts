@@ -12,7 +12,7 @@ import {
   userSubtopicProgress,
   userTargets,
 } from "@skillpath/db";
-import { isUnderWay, levelRank } from "@skillpath/research";
+import { groupBy, isUnderWay, levelRank } from "@skillpath/research";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { requireId, UserError } from "./errors";
 import { rebuildQueue, researchAhead } from "./queue-state";
@@ -414,7 +414,7 @@ export async function suggestRoles(db: Database, userId: string) {
     .innerJoin(roleSkills, eq(roleSkills.skillId, userSkills.skillId))
     .innerJoin(roles, eq(roles.id, roleSkills.roleId))
     .where(and(eq(userSkills.userId, userId), eq(roles.status, "active")));
-  const overlap = [...Map.groupBy(shared, (s) => s.id).values()]
+  const overlap = [...groupBy(shared, (s) => s.id).values()]
     .map((rows) => ({ name: rows[0]!.name, score: rows.reduce((n, r) => n + r.weight, 0) }))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
     .map((r) => r.name);

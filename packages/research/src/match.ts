@@ -3,7 +3,7 @@ import { jdRaw, roles } from "@skillpath/db";
 import { and, cosineDistance, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { ResolveDeps } from "./resolve";
-import { chunk, slugify } from "./text";
+import { chunk, groupBy, slugify } from "./text";
 
 export const MAX_ROLE_JDS = 50;
 /** With fewer matches than this, older postings and then other countries are searched too. */
@@ -69,7 +69,7 @@ async function vectorOf(deps: ResolveDeps, role: Role): Promise<number[]> {
 
 /** Takes from each company in turn, so one large employer does not decide a role. */
 function spread<T extends { company: string | null }>(rows: T[], limit: number): T[] {
-  const queues = [...Map.groupBy(rows, (row) => row.company).values()];
+  const queues = [...groupBy(rows, (row) => row.company).values()];
   const picked: T[] = [];
   for (let round = 0; picked.length < limit && queues.some((q) => q.length > round); round++) {
     for (const queue of queues) {

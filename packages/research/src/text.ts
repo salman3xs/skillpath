@@ -40,6 +40,18 @@ export function chunk<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
+/** Items gathered by key, in first-seen order. Map.groupBy is missing before Node 21. */
+export function groupBy<K, T>(items: readonly T[], key: (item: T) => K): Map<K, T[]> {
+  const groups = new Map<K, T[]>();
+  for (const item of items) {
+    const at = key(item);
+    const group = groups.get(at);
+    if (group) group.push(item);
+    else groups.set(at, [item]);
+  }
+  return groups;
+}
+
 /** The words of a name that carry meaning. */
 export const keyWords = (name: string) =>
   slugify(name)

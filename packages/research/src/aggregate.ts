@@ -1,4 +1,5 @@
 import { type Level, levelRank, LEVELS } from "./level";
+import { groupBy } from "./text";
 
 export const TOP_SKILLS = 15;
 
@@ -19,7 +20,7 @@ export interface RankedSkill {
 
 export function rankSkills(mentions: Mention[], relevant: number, top = TOP_SKILLS): RankedSkill[] {
   if (relevant <= 0) return [];
-  const ranked = [...Map.groupBy(mentions, (m) => m.skillId)].map(([skillId, all]) => {
+  const ranked = [...groupBy(mentions, (m) => m.skillId)].map(([skillId, all]) => {
     const perJd = new Map<string, Mention>();
     for (const mention of all) {
       if (!perJd.get(mention.jdId)?.required) perJd.set(mention.jdId, mention);
