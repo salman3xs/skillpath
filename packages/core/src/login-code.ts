@@ -16,6 +16,32 @@ export const MAX_CODES_PER_DAY = 10;
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
+/** On unless EMAIL_VERIFICATION=off, which is for testing before mail is set up. */
+export const emailVerificationOn = (env: Partial<NodeJS.ProcessEnv> = process.env) =>
+  env.EMAIL_VERIFICATION?.trim().toLowerCase() !== "off";
+
+/**
+ * With verification off, the account for this address, made if needed, with no proof that the
+ * person owns it. Null when the normal emailed code or link must be used: verification is on,
+ * or the account is an admin on a deployed server.
+ */
+export async function signInUnverified(
+  deps: { db: Database; env?: Partial<NodeJS.ProcessEnv> },
+  rawEmail: string,
+): Promise<{ id: string; email: string; name: string | null } | null> {
+  const { db, env = process.env } = deps;
+  if (emailVerificationOn(env)) return null;
+  const email = normalizeEmail(rawEmail);
+
+  await db.insert(users).values({ email }).onConflictDoNothing();
+  const [user] = await db
+    .select({ id: users.id, email: users.email, name: users.name, role: users.role })
+    .from(users)
+    .where(eq(users.email, email));
+  if (!user || (user.role === "admin" && env.NODE_ENV === "production")) return null;
+  return { id: user.id, email: user.email, name: user.name };
+}
+
 const hashCode = (secret: string, email: string, code: string) =>
   createHmac("sha256", secret).update(`${email}:${code}`).digest("hex");
 

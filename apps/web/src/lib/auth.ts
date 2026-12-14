@@ -2,6 +2,7 @@ import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { accounts, getDb, sessions, users, verificationTokens } from "@skillpath/db";
 import { plugins } from "@skillpath/distribution";
 import NextAuth from "next-auth";
+import { cookies } from "next/headers";
 import type { EmailConfig } from "next-auth/providers/email";
 
 // TODO(spec): limit how often a sign-in email can be requested before public launch.
@@ -30,3 +31,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   providers: [magicLink, ...plugins.authProviders],
   pages: { signIn: "/signin", verifyRequest: "/verify", error: "/signin" },
 }));
+
+/**
+ * Signs a user in without an emailed link. Only for use after `signInUnverified`. The session
+ * and cookie are the ones Auth.js itself would make.
+ */
+export async function startSession(userId: string) {
+  const sessionToken = crypto.randomUUID();
+  const expires = new Date(Date.now() + 30 * 86_400_000);
+  await getDb().insert(sessions).values({ sessionToken, userId, expires });
+  const secure = (process.env.AUTH_URL ?? "").startsWith("https:");
+  (await cookies()).set(`${secure ? "__Secure-" : ""}authjs.session-token`, sessionToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure,
+    expires,
+  });
+}

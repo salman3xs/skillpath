@@ -1,13 +1,26 @@
 import type { Provider } from "@auth/core/providers";
+import { requestCodeBody } from "@skillpath/api-contract";
+import { emailVerificationOn, signInUnverified } from "@skillpath/core";
+import { getDb } from "@skillpath/db";
 import { plugins } from "@skillpath/distribution";
 import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
-import { signIn } from "@/lib/auth";
+import { signIn, startSession } from "@/lib/auth";
 
 async function requestLink(formData: FormData) {
   "use server";
   const email = String(formData.get("email") ?? "").trim();
   if (!email) redirect("/signin?error=email");
+
+  if (!emailVerificationOn()) {
+    const valid = requestCodeBody.safeParse({ email });
+    if (!valid.success) redirect("/signin?error=email");
+    const user = await signInUnverified({ db: getDb() }, valid.data.email);
+    if (user) {
+      await startSession(user.id);
+      redirect("/app");
+    }
+  }
 
   try {
     await signIn("email", { email, redirectTo: "/app" });
@@ -62,7 +75,7 @@ export default async function SignInPage({
           className="field"
         />
         <button type="submit" className="btn btn--primary btn--block">
-          Email me a sign-in link
+          {emailVerificationOn() ? "Email me a sign-in link" : "Sign in"}
         </button>
       </form>
       {plugins.authProviders.map(providerInfo).map((provider) => (

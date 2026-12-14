@@ -10,6 +10,7 @@ import {
   MAX_ATTEMPTS,
   MAX_CODES_PER_DAY,
   requestLoginCode,
+  signInUnverified,
   verifyLoginCode,
 } from "./login-code";
 
@@ -104,5 +105,27 @@ describe("mobile tokens", () => {
 
     await revokeApiToken(db, token);
     expect(await findUserByApiToken(db, token, start)).toBeNull();
+  });
+});
+
+describe("signing in with verification off", () => {
+  const off = { EMAIL_VERIFICATION: "off" };
+
+  it("does nothing unless it is switched off", async () => {
+    expect(await signInUnverified({ db, env: {} }, "a@example.com")).toBeNull();
+  });
+
+  it("makes one account for an address", async () => {
+    const first = await signInUnverified({ db, env: off }, " New@Example.com ");
+    const again = await signInUnverified({ db, env: off }, "new@example.com");
+    expect(first?.email).toBe("new@example.com");
+    expect(again?.id).toBe(first?.id);
+  });
+
+  it("still verifies admins on a deployed server", async () => {
+    await db.insert(schema.users).values({ email: "boss@example.com", role: "admin" });
+    const env = { ...off, NODE_ENV: "production" as const };
+    expect(await signInUnverified({ db, env }, "boss@example.com")).toBeNull();
+    expect(await signInUnverified({ db, env: off }, "boss@example.com")).not.toBeNull();
   });
 });
