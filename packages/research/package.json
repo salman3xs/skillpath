@@ -9,6 +9,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "embed:catalogue": "tsx --env-file-if-exists=../../.env scripts/embed-catalogue.ts",
     "eval:resolver": "tsx --env-file-if-exists=../../.env scripts/eval-resolver.ts",
     "report:coverage": "tsx --env-file-if-exists=../../.env scripts/report-coverage.ts"
   },

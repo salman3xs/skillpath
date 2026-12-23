@@ -1,4 +1,5 @@
 export * from "./aggregate";
+export * from "./embed";
 export * from "./extract";
 export * from "./level";
 export * from "./match";

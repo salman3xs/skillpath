@@ -1,7 +1,9 @@
 import type { EmbeddingProvider, LlmProvider } from "@skillpath/plugins";
 import { createGeminiEmbeddings, createGeminiLlm } from "./gemini";
+import { createLocalEmbeddings } from "./local";
 
 export * from "./gemini";
+export * from "./local";
 export { LlmError, LlmQuotaError } from "./http";
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
@@ -42,6 +44,10 @@ export function embeddingsFromEnv(env: NodeJS.ProcessEnv = process.env): Embeddi
   return {
     async embed(texts) {
       if (!provider) {
+        if (env.EMBEDDING_PROVIDER?.trim() === "local") {
+          provider = createLocalEmbeddings({ model: env.EMBEDDING_MODEL?.trim() || undefined });
+          return provider.embed(texts);
+        }
         checkProvider(env, "EMBEDDING_PROVIDER");
         provider = createGeminiEmbeddings({
           apiKey: required(env, "EMBEDDING_API_KEY"),
